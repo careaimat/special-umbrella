@@ -1,0 +1,5020 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#09070d" />
+  <meta property="og:title" content="Don't Look Back" />
+  <meta property="og:description" content="Lead her out of the dark." />
+  <meta property="og:type" content="website" />
+  <title>Don't Look Back</title>
+  <style>
+    :root {
+      --bg: #07060a;
+      --gold: #f2c15a;
+      --gold-soft: rgba(242, 193, 90, 0.25);
+      --cream: #f4ead5;
+      --muted: #a6998a;
+      --ink: #16121b;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: var(--bg);
+      color: var(--cream);
+      font-family: ui-monospace, "Cascadia Mono", "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    #stage {
+      position: relative;
+      height: 100vh;
+      height: 100dvh;
+      aspect-ratio: 9 / 16;
+      max-width: 100vw;
+      max-height: 100dvh;
+      background: #09070d;
+      overflow: hidden;
+      touch-action: none;
+      box-shadow: 0 0 48px rgba(0, 0, 0, 0.85);
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+
+    #mute-btn {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      z-index: 30;
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      border: 1px solid rgba(244, 234, 213, 0.22);
+      background: rgba(12, 9, 18, 0.55);
+      color: var(--cream);
+      font-family: inherit;
+      font-size: 15px;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      backdrop-filter: blur(4px);
+      transition: border-color 0.2s, opacity 0.2s, transform 0.1s;
+    }
+
+    #mute-btn:hover {
+      border-color: var(--gold);
+    }
+
+    #mute-btn:active {
+      transform: scale(0.92);
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 20px;
+      text-align: center;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.55s ease;
+    }
+
+    .overlay.visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    /* Title Overlay */
+    #title-overlay {
+      justify-content: space-between;
+      padding-top: 15%;
+      padding-bottom: 14%;
+      background: linear-gradient(
+        to bottom,
+        rgba(9, 7, 13, 0.72) 0%,
+        rgba(9, 7, 13, 0.10) 45%,
+        rgba(9, 7, 13, 0.78) 100%
+      );
+    }
+
+    .title-block h1 {
+      margin: 0 0 10px;
+      font-size: clamp(22px, 6.2vw, 30px);
+      letter-spacing: 0.16em;
+      font-weight: 700;
+      color: var(--gold);
+      text-shadow: 0 2px 12px rgba(242, 193, 90, 0.3);
+    }
+
+    .title-block p {
+      margin: 0;
+      font-size: clamp(12px, 3.2vw, 14px);
+      color: var(--cream);
+      opacity: 0.85;
+      letter-spacing: 0.04em;
+    }
+
+    .action-stack {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .hint-small {
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: 0.05em;
+    }
+
+    .btn {
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      padding: 12px 24px;
+      border-radius: 4px;
+      border: 1px solid var(--gold);
+      background: rgba(16, 12, 22, 0.85);
+      color: var(--gold);
+      cursor: pointer;
+      transition: background 0.18s, color 0.18s, transform 0.1s, box-shadow 0.2s;
+      box-shadow: 0 0 16px rgba(242, 193, 90, 0.18);
+    }
+
+    .btn:hover {
+      background: var(--gold);
+      color: #120e18;
+    }
+
+    .btn:active {
+      transform: scale(0.96);
+    }
+
+    /* Hollow Win Overlay - floats cleanly in upper valley sky */
+    #hollow-overlay {
+      background: linear-gradient(
+        to bottom,
+        rgba(247, 241, 224, 0.38) 0%,
+        rgba(247, 241, 224, 0.10) 42%,
+        rgba(247, 241, 224, 0) 65%
+      );
+      justify-content: flex-start;
+      padding-top: 13%;
+      gap: 12px;
+      color: #241e29;
+    }
+
+    .hollow-lines {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      max-width: 92%;
+      margin-bottom: 10px;
+    }
+
+    .hollow-line {
+      margin: 0;
+      font-size: clamp(13px, 3.5vw, 15px);
+      line-height: 1.45;
+      text-shadow: 0 1px 8px rgba(255, 250, 236, 0.85);
+      opacity: 0;
+      transform: translateY(6px);
+      transition: opacity 0.7s ease, transform 0.7s ease;
+    }
+
+    .hollow-line.shown {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .hollow-line.italic {
+      font-style: italic;
+      color: #3d3345;
+    }
+
+    #retell-btn {
+      opacity: 0;
+      pointer-events: none;
+      border-color: #2c2533;
+      color: #2c2533;
+      background: rgba(255, 251, 242, 0.82);
+      box-shadow: 0 4px 14px rgba(36, 30, 41, 0.12);
+      transition: opacity 0.6s ease, background 0.18s, color 0.18s, transform 0.1s;
+    }
+
+    #retell-btn.shown {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    #retell-btn:hover {
+      background: #2c2533;
+      color: #f7f5f0;
+    }
+
+    /* Hades Ending Overlay (kept compact at top so scenes & landmarks stay visible) */
+    #hades-overlay {
+      justify-content: flex-start;
+      padding-top: 10px;
+      background: linear-gradient(
+        to bottom,
+        rgba(8, 13, 28, 0.45) 0%,
+        rgba(8, 13, 28, 0) 34%
+      );
+    }
+
+    /* Keep full-screen overlay pass-through so Easter eggs below remain clickable */
+    #hades-overlay.visible {
+      pointer-events: none;
+    }
+
+    #hades-overlay.visible .hades-card {
+      pointer-events: auto;
+    }
+
+    #orpheus-bubble {
+      position: absolute;
+      left: 62%;
+      top: 67.5%;
+      z-index: 22;
+      pointer-events: none;
+      padding: 4px 8px;
+      border-radius: 3px;
+      background: rgba(26, 13, 22, 0.94);
+      border: 1px solid rgba(244, 234, 213, 0.85);
+      color: var(--cream);
+      font-size: clamp(10px, 2.7vw, 12px);
+      line-height: 1.2;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+      opacity: 0;
+      transform: translate(-50%, -94%);
+      transition: opacity 0.45s ease, transform 0.45s ease;
+    }
+
+    #orpheus-bubble.visible {
+      opacity: 1;
+      transform: translate(-50%, -100%);
+    }
+
+    #orpheus-bubble::after {
+      content: "";
+      position: absolute;
+      left: 52%;
+      top: 100%;
+      transform: translateX(-50%);
+      border-width: 5px 4px 0 4px;
+      border-style: solid;
+      border-color: rgba(244, 234, 213, 0.85) transparent transparent transparent;
+    }
+
+    .hades-card {
+      width: 100%;
+      max-width: 248px;
+      background: rgba(18, 12, 22, 0.78);
+      border: 1px solid rgba(242, 193, 90, 0.35);
+      border-radius: 6px;
+      padding: 7px 9px 6px;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(4px);
+    }
+
+    .invite-placeholder {
+      border: 1px solid rgba(242, 193, 90, 0.42);
+      border-radius: 4px;
+      padding: 5px 8px;
+      margin-bottom: 6px;
+      background: rgba(12, 7, 11, 0.5);
+    }
+
+    .invite-placeholder-title {
+      margin: 0 0 2px;
+      font-size: 9.5px;
+      letter-spacing: 0.08em;
+      color: #e8b595;
+      font-weight: 700;
+    }
+
+    .invite-placeholder-body {
+      margin: 0;
+      font-size: 10.5px;
+      line-height: 1.32;
+      color: var(--cream);
+      opacity: 0.88;
+    }
+
+    .hades-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .btn-ghost {
+      font-family: inherit;
+      font-size: 9.5px;
+      letter-spacing: 0.06em;
+      padding: 2px 7px;
+      border-radius: 4px;
+      border: 1px solid rgba(244, 234, 213, 0.25);
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      transition: color 0.18s, border-color 0.18s;
+    }
+
+    .btn-ghost:hover {
+      color: var(--cream);
+      border-color: rgba(244, 234, 213, 0.55);
+    }
+
+    .loc-switcher {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      margin-top: 0;
+    }
+
+    .loc-btn {
+      pointer-events: auto;
+      background: rgba(26, 20, 42, 0.72);
+      color: rgba(244, 234, 213, 0.88);
+      border: 1px solid rgba(244, 234, 213, 0.28);
+      border-radius: 6px;
+      padding: 1px 6px 2px;
+      font-family: Georgia, serif;
+      font-size: 11px;
+      line-height: 1.2;
+      cursor: pointer;
+      transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+    }
+
+    .loc-btn:hover {
+      color: #fff6df;
+      border-color: rgba(242, 193, 90, 0.65);
+      background: rgba(42, 32, 66, 0.85);
+    }
+
+    .loc-dots {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .loc-dot {
+      width: 6px;
+      height: 6px;
+      padding: 0;
+      border-radius: 50%;
+      border: 1px solid rgba(244, 234, 213, 0.48);
+      background: rgba(244, 234, 213, 0.14);
+      cursor: pointer;
+      transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .loc-dot.active {
+      background: #f2c15a;
+      border-color: #ffe9a8;
+      transform: scale(1.25);
+    }
+
+    #easter-dialogue {
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      bottom: 14px;
+      z-index: 35;
+      background: rgba(14, 12, 24, 0.94);
+      border: 1px solid rgba(242, 193, 90, 0.72);
+      border-radius: 5px;
+      padding: 10px 12px 8px;
+      text-align: left;
+      font-size: clamp(11px, 2.9vw, 13px);
+      line-height: 1.45;
+      color: var(--cream);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(8px);
+      transition: opacity 0.24s ease, transform 0.24s ease;
+    }
+
+    #easter-dialogue.visible {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0);
+      cursor: pointer;
+    }
+
+    .easter-line {
+      margin: 0 0 4px;
+    }
+
+    .easter-line:last-of-type {
+      margin-bottom: 2px;
+    }
+
+    .easter-speaker {
+      font-weight: 700;
+    }
+
+    .easter-close-hint {
+      display: block;
+      text-align: right;
+      font-size: 9px;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <canvas id="game" width="324" height="576"></canvas>
+
+    <button id="mute-btn" type="button" aria-label="Toggle sound" title="Toggle sound">♪</button>
+
+    <div id="title-overlay" class="overlay visible">
+      <div class="title-block">
+        <h1>DON'T LOOK BACK</h1>
+        <p>Lead her out of the dark.</p>
+      </div>
+      <div class="action-stack">
+        <button id="begin-btn" class="btn" type="button">[ BEGIN ]</button>
+        <span class="hint-small">Tap on the beat &middot; or press Space</span>
+      </div>
+    </div>
+
+    <div id="hollow-overlay" class="overlay">
+      <div class="hollow-lines" id="hollow-lines"></div>
+      <button id="retell-btn" class="btn" type="button">[ RETELL IT ]</button>
+    </div>
+
+    <div id="hades-overlay" class="overlay">
+      <div class="hades-card">
+        <div class="invite-placeholder">
+          <p class="invite-placeholder-title" id="invite-title"></p>
+          <p class="invite-placeholder-body" id="invite-body"></p>
+        </div>
+        <div class="hades-footer">
+          <div class="loc-switcher" aria-label="Ending locations">
+            <button id="loc-prev" class="loc-btn" type="button" aria-label="Previous location">&lsaquo;</button>
+            <div id="loc-dots" class="loc-dots">
+              <button class="loc-dot active" type="button" data-loc="0" aria-label="Astana Arena"></button>
+              <button class="loc-dot" type="button" data-loc="1" aria-label="Cozy Cafe"></button>
+              <button class="loc-dot" type="button" data-loc="2" aria-label="NU Atrium"></button>
+            </div>
+            <button id="loc-next" class="loc-btn" type="button" aria-label="Next location">&rsaquo;</button>
+          </div>
+          <button id="replay-btn" class="btn-ghost" type="button">[ Replay ]</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="orpheus-bubble" aria-live="polite"></div>
+    <div id="easter-dialogue" role="dialog" aria-live="polite"></div>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      // =========================================================================
+      // CONFIG - Easy-to-edit tuning & copy
+      // =========================================================================
+      const CONFIG = {
+        walkDurationSec: 27,
+        phase1End: 0.30,
+        phase2End: 0.65,
+        hitWindowEarlyMs: 210,
+        hitWindowLateMs: 180,
+        noteTravelSec: 1.45,
+        beatIntervalPhase1: 1.15,
+        beatIntervalPhase2: 0.96,
+        hollowWinLines: [
+          "You made it out.",
+          "It's a sad song. It's a tragedy.",
+          "Retell it right this time."
+        ],
+        orpheusHadesBubble: "i took a shortcut.",
+        invitePlaceholderTitle: "1 · 7:00 PM — ASTANA ARENA LRT",
+        invitePlaceholderBody: "Meet at Astana Arena LRT station & have a walk — should be pretty there.",
+        locations: [
+          {
+            name: "Astana Arena",
+            title: "1 · 7:00 PM — ASTANA ARENA LRT",
+            body: "Meet at Astana Arena LRT station & have a walk — should be pretty there.",
+            orpheusLine: "i took a shortcut.",
+            godsHitbox: { x: 52, y: 336, w: 62, h: 58 },
+            cerbHitbox: { x: 242, y: 414, w: 72, h: 66 },
+            godsDialogue: [
+              { speaker: "Persephone", color: "#e6739f", text: "honey, relax" },
+              { speaker: "Hades", color: "#8ec5f0", text: "I conduct the Electric Overworld TRAINS!" }
+            ],
+            cerberusDialogue: [
+              { speaker: "", color: "#f2c15a", text: "Cerberus is a good boy, he swallowed all of the System Modelling and Control finals." }
+            ]
+          },
+          {
+            name: "Cozy Cafe",
+            title: "2 · EAT AFTER",
+            body: "There are many places in that area (flexible), default: Korean.",
+            orpheusLine: "",
+            godsHitbox: { x: 16, y: 304, w: 70, h: 68 },
+            cerbHitbox: { x: 232, y: 404, w: 84, h: 58 },
+            godsDialogue: [
+              { speaker: "Persephone", color: "#e6739f", text: "Livin' it up on top!" },
+              { speaker: "Hades", color: "#8ec5f0", text: "Living, aye..." }
+            ],
+            cerberusDialogue: [
+              { speaker: "Cerberus", color: "#f2c15a", text: "This baby odysseus keeps trying to fight me" }
+            ]
+          },
+          {
+            name: "NU Atrium",
+            title: "3 · CHILL IN UNI",
+            body: "Chill in uni (sorry, me kinda low energy).",
+            orpheusLine: "",
+            godsHitbox: { x: 232, y: 368, w: 64, h: 42 },
+            cerbHitbox: { x: 14, y: 378, w: 80, h: 56 },
+            godsDialogue: [
+              { speaker: "Hades", color: "#8ec5f0", text: "La-la-la..." },
+              { speaker: "Persephone", color: "#e6739f", text: "Feels just like when we were young again." }
+            ],
+            cerberusDialogue: [
+              { speaker: "Cerberus", color: "#f2c15a", text: "<3" }
+            ]
+          }
+        ],
+        godsDialogue: [
+          { speaker: "Persephone", color: "#e6739f", text: "honey, relax" },
+          { speaker: "Hades", color: "#8ec5f0", text: "I conduct the Electric Overworld TRAINS!" }
+        ],
+        cerberusDialogue: [
+          { speaker: "", color: "#f2c15a", text: "Cerberus is a good boy, he swallowed all of the System Modelling and Control finals." }
+        ]
+      };
+
+      // "Wait for Me" (Chorus 1, m.9-13) looping lyre arrangement (~83 BPM)
+      const BEAT_SEC = 0.72;
+      const NOTE_FREQ = {
+        C3: 130.81,
+        E3: 164.81,
+        F3: 174.61,
+        G3: 196.00,
+        B3: 246.94,
+        C4: 261.63,
+        D4: 293.66,
+        E4: 329.63,
+        F4: 349.23,
+        G4: 392.00,
+        A4: 440.00,
+        B4: 493.88,
+        C5: 523.25
+      };
+
+      const MELODY_LOOP = [
+        {
+          // 0: "Wait..." (pickup -> m.10, F)
+          gapBeats: 2.5,
+          kind: "double",
+          notes: [
+            { freq: NOTE_FREQ.C5, delaySec: 0.00, durSec: 0.42, vol: 0.25 },
+            { freq: NOTE_FREQ.B4, delaySec: 0.36, durSec: 0.24, vol: 0.22 },
+            { freq: NOTE_FREQ.A4, delaySec: 0.54, durSec: 1.35, vol: 0.27 }
+          ],
+          chord: [
+            { freq: NOTE_FREQ.F3, delaySec: 0.54, durSec: 1.40, vol: 0.10 },
+            { freq: NOTE_FREQ.C4, delaySec: 0.54, durSec: 1.40, vol: 0.10 }
+          ]
+        },
+        {
+          // 1: "for me," (m.10)
+          gapBeats: 2.0,
+          kind: "double",
+          notes: [
+            { freq: NOTE_FREQ.G4, delaySec: 0.00, durSec: 0.22, vol: 0.23 },
+            { freq: NOTE_FREQ.G4, delaySec: 0.18, durSec: 1.05, vol: 0.26 }
+          ],
+          chord: []
+        },
+        {
+          // 2: "I'm com-ing" (m.10-11, C/E)
+          gapBeats: 2.0,
+          kind: "double",
+          notes: [
+            { freq: NOTE_FREQ.E4, delaySec: 0.00, durSec: 0.36, vol: 0.24 },
+            { freq: NOTE_FREQ.E4, delaySec: 0.36, durSec: 0.22, vol: 0.23 },
+            { freq: NOTE_FREQ.E4, delaySec: 0.54, durSec: 0.85, vol: 0.25 }
+          ],
+          chord: [
+            { freq: NOTE_FREQ.E3, delaySec: 0.36, durSec: 1.25, vol: 0.09 },
+            { freq: NOTE_FREQ.G3, delaySec: 0.36, durSec: 1.25, vol: 0.09 },
+            { freq: NOTE_FREQ.C4, delaySec: 0.36, durSec: 1.25, vol: 0.09 }
+          ]
+        },
+        {
+          // 3: "-ing..." (m.11, G)
+          gapBeats: 1.5,
+          kind: "single",
+          notes: [
+            { freq: NOTE_FREQ.D4, delaySec: 0.00, durSec: 0.85, vol: 0.25 }
+          ],
+          chord: [
+            { freq: NOTE_FREQ.G3, delaySec: 0.36, durSec: 0.95, vol: 0.09 },
+            { freq: NOTE_FREQ.B3, delaySec: 0.36, durSec: 0.95, vol: 0.09 }
+          ]
+        },
+        {
+          // 4: "Wait..." (m.11-12, F)
+          gapBeats: 2.0,
+          kind: "double",
+          notes: [
+            { freq: NOTE_FREQ.C5, delaySec: 0.00, durSec: 0.42, vol: 0.25 },
+            { freq: NOTE_FREQ.B4, delaySec: 0.36, durSec: 0.24, vol: 0.22 },
+            { freq: NOTE_FREQ.A4, delaySec: 0.54, durSec: 1.15, vol: 0.27 }
+          ],
+          chord: [
+            { freq: NOTE_FREQ.F3, delaySec: 0.54, durSec: 1.30, vol: 0.10 },
+            { freq: NOTE_FREQ.C4, delaySec: 0.54, durSec: 1.30, vol: 0.10 }
+          ]
+        },
+        {
+          // 5: "I'm" (m.12)
+          gapBeats: 1.5,
+          kind: "single",
+          notes: [
+            { freq: NOTE_FREQ.G4, delaySec: 0.00, durSec: 0.85, vol: 0.25 }
+          ],
+          chord: []
+        },
+        {
+          // 6: "com-ing with" (m.12)
+          gapBeats: 1.5,
+          kind: "double",
+          notes: [
+            { freq: NOTE_FREQ.E4, delaySec: 0.00, durSec: 0.34, vol: 0.24 },
+            { freq: NOTE_FREQ.E4, delaySec: 0.36, durSec: 0.34, vol: 0.24 },
+            { freq: NOTE_FREQ.E4, delaySec: 0.72, durSec: 0.38, vol: 0.25 }
+          ],
+          chord: []
+        },
+        {
+          // 7: "too" (m.13 -> loop pause, C)
+          gapBeats: 2.5,
+          kind: "single",
+          notes: [
+            { freq: NOTE_FREQ.C4, delaySec: 0.00, durSec: 1.35, vol: 0.27 }
+          ],
+          chord: [
+            { freq: NOTE_FREQ.C3, delaySec: 0.00, durSec: 1.45, vol: 0.10 },
+            { freq: NOTE_FREQ.G3, delaySec: 0.00, durSec: 1.45, vol: 0.10 }
+          ]
+        }
+      ];
+
+      // =========================================================================
+      // DOM & CANVAS SETUP (162x288 gameplay scaled 2x; 324x576 native Hades HD)
+      // =========================================================================
+      const W = 162;
+      const H = 288;
+      const HD_W = 324;
+      const HD_H = 576;
+      const VALLEY_FLOOR_Y = 196;
+      const HADES_FLOOR_Y = 216;
+      const FLOOR_Y = HADES_FLOOR_Y;
+      const STRING_Y = 254;
+      const TARGET_X = 81;
+      const SPAWN_X = 154;
+      const NOTE_SPEED = (SPAWN_X - TARGET_X) / CONFIG.noteTravelSec;
+
+      const stage = document.getElementById("stage");
+      const canvas = document.getElementById("game");
+      const ctx = canvas.getContext("2d");
+      ctx.imageSmoothingEnabled = false;
+
+      const lightCanvas = document.createElement("canvas");
+      lightCanvas.width = W;
+      lightCanvas.height = H;
+      const lightCtx = lightCanvas.getContext("2d");
+      lightCtx.imageSmoothingEnabled = false;
+
+      const muteBtn = document.getElementById("mute-btn");
+      const titleOverlay = document.getElementById("title-overlay");
+      const beginBtn = document.getElementById("begin-btn");
+      const hollowOverlay = document.getElementById("hollow-overlay");
+      const hollowLinesEl = document.getElementById("hollow-lines");
+      const retellBtn = document.getElementById("retell-btn");
+      const hadesOverlay = document.getElementById("hades-overlay");
+      const inviteTitleEl = document.getElementById("invite-title");
+      const inviteBodyEl = document.getElementById("invite-body");
+      const replayBtn = document.getElementById("replay-btn");
+      const locPrevBtn = document.getElementById("loc-prev");
+      const locNextBtn = document.getElementById("loc-next");
+      const locDotsEl = document.getElementById("loc-dots");
+      const orpheusBubble = document.getElementById("orpheus-bubble");
+      const easterDialogue = document.getElementById("easter-dialogue");
+      const hadesCardEl = hadesOverlay.querySelector(".hades-card");
+
+      inviteTitleEl.textContent = CONFIG.invitePlaceholderTitle;
+      inviteBodyEl.textContent = CONFIG.invitePlaceholderBody;
+      orpheusBubble.textContent = CONFIG.orpheusHadesBubble;
+
+      // =========================================================================
+      // WEB AUDIO SYNTHESIZER
+      // =========================================================================
+      class SoundEngine {
+        constructor() {
+          this.ctx = null;
+          this.master = null;
+          this.muted = false;
+          this.unlocked = false;
+          this.hadesTimer = null;
+          this.hadesStep = 0;
+          this.hadesRunning = false;
+          this.jingleNoiseBuf = null;
+
+          this.warmScale = [293.66, 349.23, 392.00, 440.00, 523.25, 587.33, 523.25, 440.00];
+          this.doubtScale = [293.66, 311.13, 349.23, 415.30, 440.00, 466.16, 349.23, 311.13];
+        }
+
+        ensure() {
+          try {
+            if (!this.ctx) {
+              const AudioCtx = window.AudioContext || window.webkitAudioContext;
+              if (!AudioCtx) return false;
+              this.ctx = new AudioCtx();
+              this.master = this.ctx.createGain();
+              this.master.gain.value = this.muted ? 0 : 0.48;
+              this.master.connect(this.ctx.destination);
+              try {
+                const len = Math.max(1, Math.ceil(this.ctx.sampleRate * 0.3));
+                this.jingleNoiseBuf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+                const ch = this.jingleNoiseBuf.getChannelData(0);
+                for (let i = 0; i < len; i++) {
+                  ch[i] = Math.random() * 2 - 1;
+                }
+              } catch (_) {}
+            }
+            if (this.ctx.state === "suspended") {
+              this.ctx.resume().catch(() => {});
+            }
+            return true;
+          } catch (_) {
+            return false;
+          }
+        }
+
+        unlock() {
+          if (!this.ensure() || !this.ctx) return;
+          try {
+            if (this.ctx.state === "suspended") {
+              this.ctx.resume().catch(() => {});
+            }
+            if (!this.unlocked) {
+              const buf = this.ctx.createBuffer(1, 1, 22050);
+              const src = this.ctx.createBufferSource();
+              src.buffer = buf;
+              src.connect(this.ctx.destination);
+              src.start(0);
+              this.unlocked = true;
+            }
+          } catch (_) {}
+        }
+
+        toggleMute() {
+          this.muted = !this.muted;
+          if (this.master && this.ctx) {
+            this.master.gain.setTargetAtTime(this.muted ? 0 : 0.48, this.ctx.currentTime, 0.02);
+          }
+          return this.muted;
+        }
+
+        pluckString(freq, startTime, durSec, vol, subtleDoubt = false, detuneSign = 1) {
+          try {
+            let f = freq;
+            if (subtleDoubt) {
+              f *= Math.pow(2, (detuneSign * 8) / 1200);
+            }
+
+            const noteGain = this.ctx.createGain();
+            noteGain.gain.setValueAtTime(0.0001, startTime);
+            noteGain.gain.linearRampToValueAtTime(vol, startTime + 0.006);
+            noteGain.gain.exponentialRampToValueAtTime(0.0008, startTime + durSec);
+
+            const filter = this.ctx.createBiquadFilter();
+            filter.type = "lowpass";
+            filter.frequency.setValueAtTime(subtleDoubt ? 1850 : 2400, startTime);
+            filter.frequency.exponentialRampToValueAtTime(subtleDoubt ? 480 : 620, startTime + durSec * 0.82);
+
+            const osc1 = this.ctx.createOscillator();
+            osc1.type = "triangle";
+            osc1.frequency.setValueAtTime(f, startTime);
+
+            const osc2 = this.ctx.createOscillator();
+            osc2.type = "sine";
+            osc2.frequency.setValueAtTime(f, startTime);
+
+            const osc3 = this.ctx.createOscillator();
+            osc3.type = "sine";
+            osc3.frequency.setValueAtTime(f * 2, startTime);
+            const h2Gain = this.ctx.createGain();
+            h2Gain.gain.setValueAtTime(0.07, startTime);
+            h2Gain.gain.exponentialRampToValueAtTime(0.001, startTime + Math.min(0.28, durSec * 0.35));
+
+            osc1.connect(filter);
+            osc2.connect(filter);
+            osc3.connect(h2Gain);
+            h2Gain.connect(filter);
+            filter.connect(noteGain);
+            noteGain.connect(this.master);
+
+            osc1.start(startTime);
+            osc2.start(startTime);
+            osc3.start(startTime);
+            osc1.stop(startTime + durSec + 0.06);
+            osc2.stop(startTime + durSec + 0.06);
+            osc3.stop(startTime + durSec + 0.06);
+          } catch (_) {}
+        }
+
+        playMelodyStep(stepIndex, phase, volScale = 1) {
+          if (!this.ensure() || this.muted) return;
+          const step = MELODY_LOOP[stepIndex % MELODY_LOOP.length];
+          const now = this.ctx.currentTime;
+          const isDoubt = phase === 3;
+
+          step.notes.forEach((n, i) => {
+            const subtleDoubt = isDoubt && ((stepIndex + i) % 2 === 1);
+            const sign = ((stepIndex + i) % 2 === 0) ? 1 : -1;
+            this.pluckString(n.freq, now + n.delaySec, n.durSec, n.vol * volScale, subtleDoubt, sign);
+          });
+
+          if (step.chord && step.chord.length) {
+            step.chord.forEach((c) => {
+              this.pluckString(c.freq, now + c.delaySec, c.durSec, c.vol * volScale, false, 1);
+            });
+          }
+        }
+
+        playLyre(stepIndex, phase) {
+          this.playMelodyStep(stepIndex, phase);
+        }
+
+        playOffbeatMiss() {
+          if (!this.ensure() || this.muted || !this.ctx) return;
+          try {
+            const now = this.ctx.currentTime;
+            const g = this.ctx.createGain();
+            g.gain.setValueAtTime(0.001, now);
+            g.gain.linearRampToValueAtTime(0.24, now + 0.006);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+
+            const f = this.ctx.createBiquadFilter();
+            f.type = "lowpass";
+            f.frequency.setValueAtTime(820, now);
+            f.frequency.exponentialRampToValueAtTime(280, now + 0.17);
+
+            const o1 = this.ctx.createOscillator();
+            o1.type = "triangle";
+            o1.frequency.setValueAtTime(195, now);
+            o1.frequency.exponentialRampToValueAtTime(148, now + 0.16);
+
+            const o2 = this.ctx.createOscillator();
+            o2.type = "sawtooth";
+            o2.frequency.setValueAtTime(207, now);
+            o2.frequency.exponentialRampToValueAtTime(156, now + 0.16);
+            const o2g = this.ctx.createGain();
+            o2g.gain.setValueAtTime(0.35, now);
+
+            o1.connect(f);
+            o2.connect(o2g);
+            o2g.connect(f);
+            f.connect(g);
+            g.connect(this.master);
+            o1.start(now);
+            o2.start(now);
+            o1.stop(now + 0.20);
+            o2.stop(now + 0.20);
+          } catch (_) {}
+        }
+
+        playMiss(stage) {
+          if (!this.ensure() || this.muted || !this.ctx) return;
+          try {
+            const now = this.ctx.currentTime;
+            if (stage === 1) {
+              const g = this.ctx.createGain();
+              g.gain.setValueAtTime(0.001, now);
+              g.gain.linearRampToValueAtTime(0.34, now + 0.008);
+              g.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+
+              const f = this.ctx.createBiquadFilter();
+              f.type = "lowpass";
+              f.frequency.setValueAtTime(1500, now);
+              f.frequency.exponentialRampToValueAtTime(450, now + 0.30);
+
+              const o1 = this.ctx.createOscillator();
+              o1.type = "triangle";
+              o1.frequency.setValueAtTime(330, now);
+              o1.frequency.exponentialRampToValueAtTime(215, now + 0.28);
+
+              const o2 = this.ctx.createOscillator();
+              o2.type = "sawtooth";
+              o2.frequency.setValueAtTime(311, now);
+              o2.frequency.exponentialRampToValueAtTime(202, now + 0.28);
+              const o2g = this.ctx.createGain();
+              o2g.gain.setValueAtTime(0.38, now);
+
+              o1.connect(f);
+              o2.connect(o2g);
+              o2g.connect(f);
+              f.connect(g);
+              g.connect(this.master);
+              o1.start(now);
+              o2.start(now);
+              o1.stop(now + 0.34);
+              o2.stop(now + 0.34);
+            } else if (stage === 2) {
+              const g = this.ctx.createGain();
+              g.gain.setValueAtTime(0.001, now);
+              g.gain.linearRampToValueAtTime(0.26, now + 0.015);
+              g.gain.exponentialRampToValueAtTime(0.0008, now + 0.65);
+
+              const f = this.ctx.createBiquadFilter();
+              f.type = "lowpass";
+              f.frequency.setValueAtTime(1600, now);
+
+              [220.0, 293.66, 311.13, 415.30].forEach((freq, idx) => {
+                const o = this.ctx.createOscillator();
+                o.type = idx % 2 === 0 ? "triangle" : "sine";
+                o.frequency.setValueAtTime(freq, now);
+                o.connect(f);
+                o.start(now);
+                o.stop(now + 0.68);
+              });
+              f.connect(g);
+              g.connect(this.master);
+            } else {
+              const start = now + 0.04;
+              [220.0, 261.63, 329.63, 466.16].forEach((freq, idx) => {
+                const g = this.ctx.createGain();
+                g.gain.setValueAtTime(0.0001, start);
+                g.gain.linearRampToValueAtTime(0.24 - idx * 0.02, start + 0.025);
+                g.gain.exponentialRampToValueAtTime(0.0008, start + 1.65);
+
+                const o = this.ctx.createOscillator();
+                o.type = idx % 2 === 0 ? "triangle" : "sine";
+                o.frequency.setValueAtTime(freq, start);
+
+                o.connect(g);
+                g.connect(this.master);
+                o.start(start);
+                o.stop(start + 1.70);
+              });
+            }
+          } catch (_) {}
+        }
+
+        playFootstep(isEurydice, volume) {
+          if (!this.ensure() || this.muted || volume <= 0.01) return;
+          try {
+            const now = this.ctx.currentTime;
+            const g = this.ctx.createGain();
+            g.gain.setValueAtTime(0.001, now);
+            g.gain.linearRampToValueAtTime(0.045 * volume, now + 0.004);
+            g.gain.exponentialRampToValueAtTime(0.0008, now + 0.055);
+
+            const o = this.ctx.createOscillator();
+            o.type = "triangle";
+            o.frequency.setValueAtTime(isEurydice ? 145 : 108, now);
+            o.frequency.exponentialRampToValueAtTime(52, now + 0.05);
+
+            o.connect(g);
+            g.connect(this.master);
+            o.start(now);
+            o.stop(now + 0.06);
+          } catch (_) {}
+        }
+
+        playFallGlissando() {
+          if (!this.ensure() || this.muted) return;
+          try {
+            const now = this.ctx.currentTime;
+            const notes = [587.33, 523.25, 440.0, 392.0, 349.23, 293.66, 261.63, 220.0, 174.61];
+            notes.forEach((freq, i) => {
+              const t = now + i * 0.14;
+              const g = this.ctx.createGain();
+              g.gain.setValueAtTime(0.0001, t);
+              g.gain.linearRampToValueAtTime(0.11, t + 0.01);
+              g.gain.exponentialRampToValueAtTime(0.0008, t + 0.65);
+
+              const o = this.ctx.createOscillator();
+              o.type = "sine";
+              o.frequency.setValueAtTime(freq, t);
+              o.connect(g);
+              g.connect(this.master);
+              o.start(t);
+              o.stop(t + 0.7);
+            });
+          } catch (_) {}
+        }
+
+        playHollowWinDrone() {
+          if (!this.ensure() || this.muted) return;
+          try {
+            const now = this.ctx.currentTime;
+            [293.66, 440.0, 587.33].forEach((freq) => {
+              const g = this.ctx.createGain();
+              g.gain.setValueAtTime(0.0001, now);
+              g.gain.linearRampToValueAtTime(0.075, now + 0.35);
+              g.gain.exponentialRampToValueAtTime(0.0008, now + 3.4);
+
+              const o = this.ctx.createOscillator();
+              o.type = "sine";
+              o.frequency.setValueAtTime(freq, now);
+              o.connect(g);
+              g.connect(this.master);
+              o.start(now);
+              o.stop(now + 3.5);
+            });
+          } catch (_) {}
+        }
+
+        playJingleBell(startTime, intensity = 1) {
+          if (!this.ctx || !this.master || this.muted || !this.jingleNoiseBuf) return;
+          try {
+            const src = this.ctx.createBufferSource();
+            src.buffer = this.jingleNoiseBuf;
+
+            const hp = this.ctx.createBiquadFilter();
+            hp.type = "highpass";
+            hp.frequency.setValueAtTime(5200, startTime);
+
+            const bp = this.ctx.createBiquadFilter();
+            bp.type = "bandpass";
+            bp.frequency.setValueAtTime(7600, startTime);
+            bp.Q.setValueAtTime(2.4, startTime);
+
+            const nGain = this.ctx.createGain();
+            nGain.gain.setValueAtTime(0.0001, startTime);
+            nGain.gain.linearRampToValueAtTime(0.052 * intensity, startTime + 0.008);
+            nGain.gain.linearRampToValueAtTime(0.018 * intensity, startTime + 0.032);
+            nGain.gain.linearRampToValueAtTime(0.034 * intensity, startTime + 0.052);
+            nGain.gain.exponentialRampToValueAtTime(0.0006, startTime + 0.22);
+
+            src.connect(hp);
+            hp.connect(bp);
+            bp.connect(nGain);
+            nGain.connect(this.master);
+            src.start(startTime);
+            src.stop(startTime + 0.24);
+
+            const bellGain = this.ctx.createGain();
+            bellGain.gain.setValueAtTime(0.0001, startTime);
+            bellGain.gain.linearRampToValueAtTime(0.015 * intensity, startTime + 0.004);
+            bellGain.gain.exponentialRampToValueAtTime(0.0005, startTime + 0.26);
+            bellGain.connect(this.master);
+
+            for (const freq of [2637, 3520, 5274]) {
+              const osc = this.ctx.createOscillator();
+              osc.type = "sine";
+              osc.frequency.setValueAtTime(freq, startTime);
+              osc.connect(bellGain);
+              osc.start(startTime);
+              osc.stop(startTime + 0.28);
+            }
+          } catch (_) {}
+        }
+
+        startHadesLoop() {
+          this.stopHadesLoop();
+          if (!this.ensure()) return;
+          this.hadesStep = 0;
+          this.hadesRunning = true;
+
+          const scheduleNext = () => {
+            if (!this.hadesRunning) return;
+            const step = MELODY_LOOP[this.hadesStep % MELODY_LOOP.length];
+            this.playMelodyStep(this.hadesStep, 1, 0.78);
+            if (this.ctx && !this.muted) {
+              const baseT = this.ctx.currentTime;
+              for (let b = 0; b < step.gapBeats; b += 0.5) {
+                this.playJingleBell(baseT + b * BEAT_SEC, (b % 1 === 0) ? 1.0 : 0.48);
+              }
+            }
+            hadesStrumBoost = 0.28;
+            lyreNoteParticles.push({
+              x: 174 + (Math.random() - 0.5) * 8,
+              y: 416,
+              vx: (Math.random() - 0.5) * 10,
+              vy: -24,
+              life: 0.95,
+              maxLife: 0.95
+            });
+            this.hadesStep += 1;
+            const delayMs = step.gapBeats * BEAT_SEC * 1000;
+            this.hadesTimer = setTimeout(scheduleNext, delayMs);
+          };
+
+          scheduleNext();
+        }
+
+        stopHadesLoop() {
+          this.hadesRunning = false;
+          if (this.hadesTimer) {
+            clearTimeout(this.hadesTimer);
+            this.hadesTimer = null;
+          }
+        }
+      }
+
+      const sound = new SoundEngine();
+
+      // =========================================================================
+      // PIXEL SPRITE RENDERER & HIGH-DETAIL SPRITES
+      // =========================================================================
+      function drawSpriteScaled(targetCtx, rows, palette, x, y, scale = 1, flipX = false) {
+        const px = Math.round(x);
+        const py = Math.round(y);
+        const w = rows[0].length;
+        for (let r = 0; r < rows.length; r++) {
+          const row = rows[r];
+          for (let c = 0; c < w; c++) {
+            const ch = row[c];
+            if (ch === ".") continue;
+            const color = palette[ch];
+            if (!color) continue;
+            targetCtx.fillStyle = color;
+            const colIdx = flipX ? (w - 1 - c) : c;
+            targetCtx.fillRect(px + colIdx * scale, py + r * scale, scale, scale);
+          }
+        }
+      }
+
+      function drawSprite(targetCtx, rows, palette, x, y, flipX = false) {
+        drawSpriteScaled(targetCtx, rows, palette, x, y, 1, flipX);
+      }
+
+      const PAL_ORPHEUS = {
+        h: "#2e1912", // hair dark
+        a: "#573322", // hair highlight
+        l: "#539441", // laurel leaf
+        v: "#84c763", // laurel bright
+        s: "#f2c39d", // skin
+        k: "#d49a73", // skin shadow
+        e: "#1c131d", // eye
+        t: "#f2eadb", // tunic light
+        u: "#d4c5b2", // tunic mid
+        w: "#ad9b86", // tunic fold shadow
+        c: "#942d3b", // cloak crimson
+        r: "#631b26", // cloak shadow
+        g: "#f7cc5c", // lyre gold
+        y: "#b87a21", // lyre bronze/wood
+        z: "#fff5cc", // lyre strings
+        b: "#5c3927", // sandal leather
+        n: "#8a5c42"  // sandal strap
+      };
+
+      const PAL_LYRE = {
+        g: "#f7cc5c", // golden horns & trim
+        h: "#ffeaa0", // bright gold highlight
+        y: "#b87a21", // warm bronze soundbox
+        d: "#7d4d14", // soundbox shadow
+        z: "#fff5cc", // strings
+        s: "#f2c39d"  // plucking hand
+      };
+
+      const PAL_LYRE_PLUCK = {
+        g: "#ffeaa0",
+        h: "#ffffff",
+        y: "#c98b2c",
+        d: "#8c5719",
+        z: "#ffffff",
+        s: "#f2c39d"
+      };
+
+      // 9x10 unmistakable U-shaped Greek lyre
+      const LYRE_SPRITE = [
+        "hgggggggh",
+        ".g.z.z.g.",
+        ".g.z.z.g.",
+        ".g.z.z.g.",
+        ".g.z.z.g.",
+        ".gsz.z.g.",
+        "..yyyyy..",
+        "..ydddy..",
+        "...ddd...",
+        "........."
+      ];
+
+      // Crisp pixel-art musical notes for rhythm bar (zero circles)
+      const PIXEL_NOTE_SINGLE = [
+        "...ss..",
+        "...sss.",
+        "...s.ss",
+        "...s..s",
+        "...s...",
+        "...s...",
+        ".hhh...",
+        "hhhh...",
+        "hhhh...",
+        ".hh...."
+      ];
+
+      const PIXEL_NOTE_DOUBLE = [
+        "...sssssss",
+        "...sssssss",
+        "...s.....s",
+        "...s.....s",
+        "...s.....s",
+        "...s.....s",
+        ".hhh...hhh",
+        "hhhh..hhhh",
+        "hhhh..hhhh",
+        ".hh....hh."
+      ];
+
+      const PIXEL_NOTE_TARGET = [
+        "...oo..",
+        "...o.o.",
+        "...o..o",
+        "...o...",
+        "...o...",
+        ".ooo...",
+        "o..o...",
+        "o..o...",
+        "o..o...",
+        ".oo...."
+      ];
+
+      const PIXEL_NOTE_TINY = [
+        "..ss",
+        "..s.",
+        "hh..",
+        "hh.."
+      ];
+
+      // Orpheus 22x32 (forearm extended cleanly to hold LYRE_SPRITE)
+      const ORPHEUS_WALK = [
+        [ // Frame 0: stride wide
+          "......hhhhhhh.........",
+          ".....hhaaaaaahh.......",
+          "....hhvlvlvlvlhh......",
+          "....hhlvlvlvlvlh......",
+          "....hhaasssssssk......",
+          "....hhsssssssssek.....",
+          ".....ssssssssssk......",
+          ".....ksssssssssk......",
+          "......ksssssssk.......",
+          ".......kkssskk........",
+          "....rrrrcccttttu......",
+          "...rrrcccccttttuu.....",
+          "..rrrccccctttttuuk....",
+          "..rrccccccttttuussk...",
+          ".rrrcccccttttuuussk...",
+          ".rrcccccttttuuukss....",
+          "..rrccccttttuuuuk.....",
+          "..rcccctttttuuuu......",
+          "...rrctttttuuuuu......",
+          "....ttttuttttuuu......",
+          "....ttuuutttuuuw......",
+          "....tuuuuttuuuuw......",
+          "...rtttuuttuuuww......",
+          "...r.ttuu..uuuw.......",
+          ".....tuu....uuw.......",
+          ".....ssk....sss.......",
+          "....sssk.....sss......",
+          "....ssk.......sssk....",
+          "...sssk.......sssk....",
+          "...nbn.........nbn....",
+          "..bbbb.........bbbb...",
+          "......................"
+        ],
+        [ // Frame 1: passing / standing
+          "......................",
+          "......hhhhhhh.........",
+          ".....hhaaaaaahh.......",
+          "....hhvlvlvlvlhh......",
+          "....hhlvlvlvlvlh......",
+          "....hhaasssssssk......",
+          "....hhsssssssssek.....",
+          ".....ssssssssssk......",
+          ".....ksssssssssk......",
+          "......ksssssssk.......",
+          ".......kkssskk........",
+          "....rrrrcccttttu......",
+          "...rrrcccccttttuu.....",
+          "...rrccccctttttuuk....",
+          "...rccccccttttuussk...",
+          "..rrcccccttttuuussk...",
+          "..rcccccttttuuukss....",
+          "...rccccttttuuuuk.....",
+          "...rcctttttuuuuu......",
+          "....ctttttuuuuuu......",
+          "....ttttuttttuuu......",
+          "....ttuuutttuuuw......",
+          "....tuuuutttuuuw......",
+          "....ttttutttuuww......",
+          ".....tuuut.uuuw.......",
+          ".....sssk..sssk.......",
+          ".....sssk..sssk.......",
+          ".....sssk..sssk.......",
+          ".....sssk..sssk.......",
+          ".....nbn....nbn.......",
+          ".....bbbb...bbbb......",
+          "......................"
+        ],
+        [ // Frame 2: stride reverse
+          "......hhhhhhh.........",
+          ".....hhaaaaaahh.......",
+          "....hhvlvlvlvlhh......",
+          "....hhlvlvlvlvlh......",
+          "....hhaasssssssk......",
+          "....hhsssssssssek.....",
+          ".....ssssssssssk......",
+          ".....ksssssssssk......",
+          "......ksssssssk.......",
+          ".......kkssskk........",
+          "....rrrrcccttttu......",
+          "...rrrcccccttttuu.....",
+          "..rrrccccctttttuuk....",
+          "..rrccccccttttuussk...",
+          ".rrrcccccttttuuussk...",
+          ".rrcccccttttuuukss....",
+          "..rrccccttttuuuuk.....",
+          "..rcccctttttuuuu......",
+          "...rrctttttuuuuu......",
+          "....ttttuttttuuu......",
+          "....ttuuutttuuuw......",
+          "....tuuuuttuuuuw......",
+          "....tttuutttuuww......",
+          ".....tuuu..uuuw.......",
+          ".....uuw....tuu.......",
+          ".....sss....ssk.......",
+          "....sssk....sssk......",
+          "...sssk......sssk.....",
+          "...sssk.......sssk....",
+          "...nbn.........nbn....",
+          "..bbbb.........bbbb...",
+          "......................"
+        ],
+        [ // Frame 3: passing
+          "......................",
+          "......hhhhhhh.........",
+          ".....hhaaaaaahh.......",
+          "....hhvlvlvlvlhh......",
+          "....hhlvlvlvlvlh......",
+          "....hhaasssssssk......",
+          "....hhsssssssssek.....",
+          ".....ssssssssssk......",
+          ".....ksssssssssk......",
+          "......ksssssssk.......",
+          ".......kkssskk........",
+          "....rrrrcccttttu......",
+          "...rrrcccccttttuu.....",
+          "...rrccccctttttuuk....",
+          "...rccccccttttuussk...",
+          "..rrcccccttttuuussk...",
+          "..rcccccttttuuukss....",
+          "...rccccttttuuuuk.....",
+          "...rcctttttuuuuu......",
+          "....ctttttuuuuuu......",
+          "....ttttuttttuuu......",
+          "....ttuuutttuuuw......",
+          "....tuuuutttuuuw......",
+          "....ttttutttuuww......",
+          ".....tuuut.uuuw.......",
+          ".....sssk..sssk.......",
+          ".....sssk..sssk.......",
+          ".....sssk..sssk.......",
+          ".....sssk..sssk.......",
+          ".....nbn....nbn.......",
+          ".....bbbb...bbbb......",
+          "......................"
+        ]
+      ];
+
+      // Stage 1 hesitation: slight glance back over shoulder, tense hold
+      const ORPHEUS_HESITATE_1 = [
+        "......................",
+        "......hhhhhhh.........",
+        ".....hhaaaaaahh.......",
+        "....hhvlvlvlvlhh......",
+        "....hhlvlvlvlvlh......",
+        "....kssssssssahh......",
+        "....kesssssssshh......",
+        ".....ksssssssss.......",
+        ".....kssssssssk.......",
+        "......ksssssssk.......",
+        ".......kkssskk........",
+        "....rrrrcccttttu......",
+        "...rrrcccccttttuu.....",
+        "...rrccccctttttuuk....",
+        "...rccccccttttuussk...",
+        "..rrcccccttttuuussk...",
+        "..rcccccttttuuukss....",
+        "...rccccttttuuuuk.....",
+        "...rcctttttuuuuu......",
+        "....ctttttuuuuuu......",
+        "....ttttuttttuuu......",
+        "....ttuuutttuuuw......",
+        "....tuuuutttuuuw......",
+        "....ttttutttuuww......",
+        ".....tuuut.uuuw.......",
+        ".....sssk..sssk.......",
+        ".....sssk..sssk.......",
+        ".....sssk..sssk.......",
+        ".....sssk..sssk.......",
+        ".....nbn....nbn.......",
+        "....bbbb....bbbb......",
+        "......................"
+      ];
+
+      // Stage 2 hesitation: half-turned over shoulder peering back left, lyre lowered
+      const ORPHEUS_HESITATE_2 = [
+        "......................",
+        ".....hhhhhhh..........",
+        "....hhaaaaaahh........",
+        "...hhvlvlvlvlhh.......",
+        "...hhlvlvlvlvlh.......",
+        "...kssssssssahh.......",
+        "...kesssssssshh.......",
+        "....ksssssssss........",
+        "....kssssssssk........",
+        ".....ksssssssk........",
+        "......kkssskk.........",
+        "....utttcccrrrr.......",
+        "...uutttccccrrr.......",
+        "...utttttcccccrr......",
+        "...uuttttcccccr.......",
+        "....uttttuccccrr......",
+        "....tttttuucccr.......",
+        "....uuuuusskcc........",
+        "....uuuuusskc.........",
+        "....tuuuukskt.........",
+        "....ttttuttuuu........",
+        "....ttuuutttuuw.......",
+        "....tuuuutttuuw.......",
+        "....ttttutttuuww......",
+        ".....tuuut.uuuw.......",
+        ".....sssk..sssk.......",
+        ".....sssk..sssk.......",
+        "....sssk....sssk......",
+        "....sssk....sssk......",
+        "....nbn......nbn......",
+        "...bbbb......bbbb.....",
+        "......................"
+      ];
+
+      // Full left-facing turn (used for valley glance back and Turn Reveal)
+      const ORPHEUS_TURN_FULL = [
+        "......................",
+        ".........hhhhhhh......",
+        ".......hhaaaaaahh.....",
+        "......hhvlvlvlvlhh....",
+        "......hhlvlvlvlvlh....",
+        "......kssssssssahh....",
+        ".....kessssssssshh....",
+        "......kssssssssss.....",
+        "......ksssssssssk.....",
+        ".......ksssssssk......",
+        "........kkssskk.......",
+        "......uttttcccrrrr....",
+        ".....uuttttcccccrrr...",
+        "....kuutttttcccccrr...",
+        "...kssuuttttccccccrr..",
+        "...kssuuttttucccccrrr.",
+        "....kssuuttttuccccrr..",
+        ".....kuutttttuucccrr..",
+        "......uttttttuucccr...",
+        "......uuuuuutttttc....",
+        "......uuuttttutttt....",
+        "......wuuutttuuutt....",
+        "......wuuuuttuuuut....",
+        "......wwuutttutttt....",
+        ".......wuuu.tuuut.....",
+        ".......ksss..ksss.....",
+        ".......ksss..ksss.....",
+        ".......ksss..ksss.....",
+        ".......ksss..ksss.....",
+        ".......nbn....nbn.....",
+        "......bbbb...bbbb.....",
+        "......................"
+      ];
+
+      // Hades idle: relaxed waiting pose facing left toward Eurydice
+      const ORPHEUS_HADES_IDLE = [
+        "......................",
+        "........hhhhhhh.......",
+        ".......hhaaaaaahh.....",
+        "......hhvlvlvlvlhh....",
+        "......hhlvlvlvlvlh....",
+        "......kssssssssahh....",
+        ".....kessssssssshh....",
+        "......kssssssssss.....",
+        "......ksssssssssk.....",
+        ".......ksssssssk......",
+        "........kkssskk.......",
+        "......uttttcccrrr.....",
+        ".....uuttttcccccrr....",
+        "....kuutttttcccccrr...",
+        "...kssuuttttccccccr...",
+        "...kssuuttttucccccrr..",
+        "....kssuuttttucccrr...",
+        ".....kuutttttuuccr....",
+        "......uttttttuucc.....",
+        "......uuuuuuttttt.....",
+        "......uuuttttutttt....",
+        "......wuuutttuuutt....",
+        "......wuuuuttuuuut....",
+        "......wwuutttutttt....",
+        ".......wuuu.tuuut.....",
+        ".......ksss..ksss.....",
+        ".......ksss..ksss.....",
+        "......ksss....ksss....",
+        "......ksss....ksss....",
+        "......nbn......nbn....",
+        ".....bbbb......bbbb...",
+        "......................"
+      ];
+
+      function drawOrpheusWithLyre(targetCtx, rows, x, y, poseMode = "walk", scale = 1) {
+        drawSpriteScaled(targetCtx, rows, PAL_ORPHEUS, x, y, scale, false);
+        const isStrumming = haloBoost > 0.15 || (poseMode === "hades" && hadesStrumBoost > 0.08);
+        const lyrePal = isStrumming ? PAL_LYRE_PLUCK : PAL_LYRE;
+        const strumY = isStrumming ? -1 * scale : 0;
+
+        if (poseMode === "hes1") {
+          drawSpriteScaled(targetCtx, LYRE_SPRITE, lyrePal, x + 14 * scale, y + 12 * scale, scale, false);
+        } else if (poseMode === "hes2") {
+          drawSpriteScaled(targetCtx, LYRE_SPRITE, lyrePal, x + 10 * scale, y + 16 * scale, scale, false);
+        } else if (poseMode === "turnFull") {
+          drawSpriteScaled(targetCtx, LYRE_SPRITE, lyrePal, x - 2 * scale, y + 11 * scale, scale, true);
+        } else if (poseMode === "hades") {
+          drawSpriteScaled(targetCtx, LYRE_SPRITE, lyrePal, x - 2 * scale, y + 11 * scale + strumY, scale, true);
+        } else {
+          drawSpriteScaled(targetCtx, LYRE_SPRITE, lyrePal, x + 15 * scale, y + 10 * scale + strumY, scale, false);
+        }
+      }
+
+      const PAL_EURYDICE = {
+        h: "#16151c", // black hair dark
+        a: "#2e2d3b", // black hair highlight
+        r: "#e8b0a8", // hair ribbon/flower
+        s: "#f5cfb4", // skin
+        k: "#d6a485", // skin shadow
+        e: "#211521", // eye
+        f: "#c7eae4", // dress highlight
+        d: "#82bfb8", // dress mid
+        m: "#58918c", // dress shadow
+        n: "#3d6b68", // dress deep fold
+        g: "#ebd078", // gold waist cord
+        b: "#54372b"  // sandals
+      };
+
+      // Eurydice 20x30
+      const EURYDICE_WALK = [
+        [ // Frame 0
+          ".....hhhhhhh........",
+          "....haaahaaah.......",
+          "...hhaaahrrahh......",
+          "...hhhaasssssk......",
+          "...hhsssssssssek....",
+          "....hsssssssssk.....",
+          ".....ksssssssk......",
+          "......kkssskk.......",
+          "....fffddddddd......",
+          "...fffddddddmm......",
+          "..sffddddddmmmn.....",
+          "..ssddddddmmmnn.....",
+          "...ffddddmmmnn......",
+          "....ggggggggg.......",
+          "...ffdddddmmmn......",
+          "...ffdddddmmmnn.....",
+          "...fddddddmmmnn.....",
+          "..ffddddddmmmnnn....",
+          "..fdddddddmmmnnn....",
+          "..fddddmmmdmmmnn....",
+          "..ddddmmmn.dmmmn....",
+          "...ddmmmn...dmmn....",
+          "...sssk......sss....",
+          "..sssk........sss...",
+          "..ssk..........ssk..",
+          "..nbn..........nbn..",
+          ".bbbb..........bbbb.",
+          "...................."
+        ],
+        [ // Frame 1
+          "....................",
+          ".....hhhhhhh........",
+          "....haaahaaah.......",
+          "...hhaaahrrahh......",
+          "...hhhaasssssk......",
+          "...hhsssssssssek....",
+          "....hsssssssssk.....",
+          ".....ksssssssk......",
+          "......kkssskk.......",
+          "....fffddddddd......",
+          "...fffddddddmm......",
+          "...ffddddddmmmn.....",
+          "...sddddddmmmnn.....",
+          "...sfddddmmmnn......",
+          "....ggggggggg.......",
+          "....fddddmmmn.......",
+          "....fddddmmmnn......",
+          "...ffddddmmmnn......",
+          "...ffddddmmmnnn.....",
+          "...fddddddmmmnn.....",
+          "...fdddmmmmmmmn.....",
+          "....ddmmmmmmmn......",
+          "....sssk..sssk......",
+          "....sssk..sssk......",
+          "....sssk..sssk......",
+          "....nbn....nbn......",
+          "....bbbb...bbbb.....",
+          "...................."
+        ],
+        [ // Frame 2
+          ".....hhhhhhh........",
+          "....haaahaaah.......",
+          "...hhaaahrrahh......",
+          "...hhhaasssssk......",
+          "...hhsssssssssek....",
+          "....hsssssssssk.....",
+          ".....ksssssssk......",
+          "......kkssskk.......",
+          "....fffddddddd......",
+          "...fffddddddmm......",
+          "..sffddddddmmmn.....",
+          "..ssddddddmmmnn.....",
+          "...ffddddmmmnn......",
+          "....ggggggggg.......",
+          "...ffdddddmmmn......",
+          "...ffdddddmmmnn.....",
+          "...fddddddmmmnn.....",
+          "..ffddddddmmmnnn....",
+          "..fdddddddmmmnnn....",
+          "..fddddmmmdmmmnn....",
+          "...dddmmmn.dmmmn....",
+          "....dmmmn...mmn.....",
+          "....sss.....sssk....",
+          "...sssk......sssk...",
+          "..ssk.........sssk..",
+          "..nbn..........nbn..",
+          ".bbbb..........bbbb.",
+          "...................."
+        ],
+        [ // Frame 3
+          "....................",
+          ".....hhhhhhh........",
+          "....haaahaaah.......",
+          "...hhaaahrrahh......",
+          "...hhhaasssssk......",
+          "...hhsssssssssek....",
+          "....hsssssssssk.....",
+          ".....ksssssssk......",
+          "......kkssskk.......",
+          "....fffddddddd......",
+          "...fffddddddmm......",
+          "...ffddddddmmmn.....",
+          "...sddddddmmmnn.....",
+          "...sfddddmmmnn......",
+          "....ggggggggg.......",
+          "....fddddmmmn.......",
+          "....fddddmmmnn......",
+          "...ffddddmmmnn......",
+          "...ffddddmmmnnn.....",
+          "...fddddddmmmnn.....",
+          "...fdddmmmmmmmn.....",
+          "....ddmmmmmmmn......",
+          "....sssk..sssk......",
+          "....sssk..sssk......",
+          "....sssk..sssk......",
+          "....nbn....nbn......",
+          "....bbbb...bbbb.....",
+          "...................."
+        ]
+      ];
+
+      const EURYDICE_SURPRISED = [
+        ".....hhhhhhh........",
+        "....haaahaaah.......",
+        "...hhaaahrrahh......",
+        "...hhhaasssssk......",
+        "...hhsssssssseee....",
+        "....hsssssssssk.....",
+        ".....ksssssssk......",
+        "......kkssskk.......",
+        "..ssfffdddddddss....",
+        "..ssffddddddmmss....",
+        "...ffddddddmmmn.....",
+        "...ffdddddmmmnn.....",
+        "....fddddmmmnn......",
+        "....ggggggggg.......",
+        "....fddddmmmn.......",
+        "....fddddmmmnn......",
+        "...ffddddmmmnn......",
+        "...ffddddmmmnnn.....",
+        "...fddddddmmmnn.....",
+        "...fdddmmmmmmmn.....",
+        "....ddmmmmmmmn......",
+        "....sssk..sssk......",
+        "....sssk..sssk......",
+        "....sssk..sssk......",
+        "....sssk..sssk......",
+        "....nbn....nbn......",
+        "....bbbb...bbbb.....",
+        "...................."
+      ];
+
+      const EURYDICE_FALLING = [
+        "..hh.hhhhhhh.hh.....",
+        ".hhaaahaaahaaahh....",
+        ".hhhaahrrrahaahh....",
+        "..hhssssssssshh.....",
+        "...ssseesseess......",
+        "....sssssssss.......",
+        ".ss..ksssssk..ss....",
+        ".ss.fffdddfff.ss....",
+        "..ssffdddddmmss.....",
+        "...ffddddddmmn......",
+        "...ffdddddmmmn......",
+        "....ggggggggg.......",
+        "...ffdddddmmmn......",
+        "..ffddddddmmmnn.....",
+        "..ffddddddmmmnnn....",
+        ".fffddddddmmmnnnn...",
+        ".ffdddddddmmmnnnn...",
+        "..ddddmmmdmmmmnn....",
+        "...ddmmmn..dmmn.....",
+        "....sssk....sss.....",
+        "....ssk......ssk....",
+        "....bb........bb....",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "...................."
+      ];
+
+      // Hades & Persephone chilling in the background (kept warm & cozy)
+      const PAL_HADES = {
+        k: "#171420",
+        c: "#56496b",
+        d: "#3d324f",
+        r: "#8f273c",
+        s: "#d9c2b8",
+        e: "#241926",
+        g: "#f2c15a",
+        w: "#b32446",
+        b: "#1d1826"
+      };
+
+      const HADES_CHILL = [
+        ".....g..g..g.....",
+        "....ggggggggg....",
+        "....kkkkkkkkk....",
+        "...kkkkkkkkkkk...",
+        "...kkssssssskk...",
+        "...kksessesskk...",
+        "....sssssssss....",
+        ".....sssssss.....",
+        "..dddcccccccddd..",
+        ".ddccrrrrrrrccdd.",
+        ".dcccrrrrrrrcccd.",
+        ".dcccrrrrrrrcggd.",
+        ".dcccrrrrrrrcwwd.",
+        "..ddccccccccggd..",
+        "...kkkkkkkkkkk...",
+        "...kkkk...kkkk...",
+        "...kkkk...kkkk...",
+        "...kkk.....kkk...",
+        "..bbbb.....bbbb.."
+      ];
+
+      const PAL_PERSEPHONE = {
+        h: "#3b1c2a",
+        a: "#5e2d43",
+        f: "#e6739f",
+        l: "#63a355",
+        s: "#f2cbb6",
+        e: "#241926",
+        d: "#82274c",
+        m: "#591934",
+        g: "#f2c15a",
+        p: "#d43b5c"
+      };
+
+      const PERSEPHONE_CHILL = [
+        "...flfflfllf....",
+        "..hhhaaaaahhh...",
+        "..hhhssssshhh...",
+        "..hhhesesshhh...",
+        "...hsssssssh....",
+        "....sssssss.....",
+        "..ggdddddddd....",
+        ".ppgdddddddddd..",
+        ".pgddddmmmmddd..",
+        "..ddddmmmmmmdd..",
+        "..ddddmmmmmmdd..",
+        "..ddmmmmmmmmdd..",
+        "..ddddddddddddd.",
+        "...dddddddddd...",
+        "...dddd..dddd...",
+        "....sss..sss...."
+      ];
+
+      // Cute connected 3-headed Cerberus (24x18) with tiny Santa hat
+      const PAL_CERB = {
+        d: "#251e2e",
+        m: "#3c324a",
+        l: "#594b6e",
+        e: "#120d18",
+        c: "#c42d3e",
+        g: "#f5c95d",
+        n: "#e07b8a",
+        r: "#d93848",
+        w: "#f5f7fa"
+      };
+
+      const CERBERUS_SLEEP = [
+        "...........ww...........",
+        "..........rrrr..........",
+        ".........rrrrr..........",
+        "........wwwwwww.........",
+        "..d..d..dm...md..d..d...",
+        ".dmdmmd.dmmmmmd.dmmmd...",
+        ".dmmmmd.dmlmlmd.dmmmd...",
+        ".nememd.dmeeemd.dmemd...",
+        ".nnmmmd..nnmmmd..nnmmd..",
+        "..cccc....cccc....ccc...",
+        "...gg..mmmlmlmmm..gg....",
+        "...mmmmllllllllmmmm.....",
+        "...mmmddddddddddmmm.....",
+        "...mmmddddddddddmmm.....",
+        "....mmddddddddddmm......",
+        "....mm..mmmmmm..mm......",
+        "...lll..llllll..lll.....",
+        "........................"
+      ];
+
+      // =========================================================================
+      // GAME STATE
+      // =========================================================================
+      const STATE = {
+        TITLE: "TITLE",
+        WALKING: "WALKING",
+        HOLLOW_WIN: "HOLLOW_WIN",
+        TURN_REVEAL: "TURN_REVEAL",
+        HADES_ENDING: "HADES_ENDING"
+      };
+
+      let gameState = STATE.TITLE;
+      let elapsed = 0;
+      let progress = 0;
+      let worldScroll = 0;
+      let hesitation = 0;
+      let hesitationPulse = 0;
+      let doubtCueTimer = 0;
+      let doubtCueActive = 0;
+
+      let notes = [];
+      let nextBeatTimer = 0.8;
+      let noteStepCount = 0;
+      let noteSpawnCount = 0;
+      let melodySpawnIdx = 0;
+      let sparks = [];
+      let lyreNoteParticles = [];
+      let dustPuffs = [];
+      let embers = [];
+      let snowflakes = [];
+      let hadesSnow = [];
+      let hadesStars = [];
+      let festivalCrowd = [];
+      let cafeMotes = [];
+      let atriumStudents = [];
+      let pollenMotes = [];
+      let clouds = [];
+      let birds = [];
+      let stringVib = 0;
+      let stringVibDir = 1;
+      let stringSag = 0;
+      let haloBoost = 0;
+      let hadesStrumBoost = 0;
+      let orpheusStepSoundAcc = 0;
+      let eurydiceStepSoundAcc = 0;
+
+      let turnSubPhase = 0;
+      let turnTimer = 0;
+      let turnFlattenT = 0;
+      let fallCamY = 0;
+      let eurydiceFallY = 0;
+      let hadesArrivalTimer = 0;
+      let hadesCardShown = false;
+      let hadesBubbleShown = false;
+      let cerbHappyTimer = 0;
+      let hadesLoc = 0;
+      let pendingHadesLoc = 0;
+      let locFadePhase = "idle";
+      let locFadeAlpha = 0;
+
+      // Circular-shaft cylindrical projection & spiral stair height helpers
+      function smoothstep(t) {
+        const c = Math.max(0, Math.min(1, t));
+        return c * c * (3 - 2 * c);
+      }
+
+      function getFlattenT() {
+        return smoothstep((progress - 0.82) / 0.16);
+      }
+
+      function arcPosToScreenX(arcPos) {
+        const norm = (arcPos / W) * 2 - 1;
+        const angle = Math.max(-1.35, Math.min(1.35, norm * 1.15));
+        return W * 0.5 + Math.sin(angle) * (W * 0.56);
+      }
+
+      function screenXToNorm(x) {
+        const ratio = Math.max(-0.98, Math.min(0.98, (x - W * 0.5) / (W * 0.56)));
+        return Math.asin(ratio) / 1.15;
+      }
+
+      function getStairYAt(x, flattenT = 0) {
+        const norm = screenXToNorm(x);
+        const u = (norm + 1) * 0.5;
+        const spiralY = 224 - u * 60 - Math.cos(norm * 1.15) * 9;
+        return spiralY * (1 - flattenT) + VALLEY_FLOOR_Y * flattenT;
+      }
+
+      let hollowTimer = 0;
+      let hollowTextStarted = false;
+      let hollowStepAcc = 0;
+      let hollowExitScroll = 0;
+      let hollowWalkCycle = 0;
+      let hollowDronePlayed = false;
+      let hollowTimers = [];
+
+      function initAmbientParticles() {
+        embers = [];
+        for (let i = 0; i < 22; i++) {
+          embers.push({
+            x: Math.random() * W,
+            y: Math.random() * H,
+            vy: 7 + Math.random() * 13,
+            size: Math.random() > 0.7 ? 2 : 1
+          });
+        }
+        snowflakes = [];
+        for (let i = 0; i < 40; i++) {
+          snowflakes.push({
+            x: Math.random() * W,
+            y: Math.random() * H,
+            vy: 10 + Math.random() * 14,
+            vx: -3.5 + Math.random() * 6,
+            phase: Math.random() * Math.PI * 2,
+            size: Math.random() > 0.78 ? 2 : 1,
+            alpha: 0.42 + Math.random() * 0.5
+          });
+        }
+        hadesSnow = [];
+        for (let i = 0; i < 65; i++) {
+          hadesSnow.push({
+            x: Math.random() * HD_W,
+            y: Math.random() * HD_H,
+            vy: 18 + Math.random() * 26,
+            vx: -6 + Math.random() * 11,
+            phase: Math.random() * Math.PI * 2,
+            size: Math.random() > 0.7 ? 3 : Math.random() > 0.35 ? 2 : 1,
+            alpha: 0.45 + Math.random() * 0.5
+          });
+        }
+        hadesStars = [];
+        for (let i = 0; i < 28; i++) {
+          hadesStars.push({
+            x: 10 + Math.random() * (HD_W - 20),
+            y: 14 + Math.random() * 170,
+            phase: Math.random() * Math.PI * 2
+          });
+        }
+        const coatColors = ["#9e2b3b", "#2a5d7c", "#2d6b4d", "#734678", "#b86b2e", "#44526e"];
+        const hatColors = ["#e84a5f", "#f5c95d", "#eaf2fa", "#5ec4e8", "#5fd17a"];
+        festivalCrowd = [];
+        for (let i = 0; i < 18; i++) {
+          const z = 0.06 + (i / 18) * 0.66 + (Math.random() - 0.5) * 0.03;
+          festivalCrowd.push({
+            z: Math.max(0.05, Math.min(0.72, z)),
+            u: (Math.random() - 0.5) * 1.5,
+            dir: Math.random() > 0.5 ? 1 : -1,
+            speed: 0.09 + Math.random() * 0.14,
+            dz: (Math.random() - 0.5) * 0.018,
+            coat: coatColors[i % coatColors.length],
+            hat: hatColors[(i * 3) % hatColors.length],
+            hasLight: i % 3 === 0,
+            phase: Math.random() * Math.PI * 2
+          });
+        }
+        pollenMotes = [];
+        for (let i = 0; i < 18; i++) {
+          pollenMotes.push({
+            x: Math.random() * W,
+            y: 40 + Math.random() * (H - 60),
+            vx: 3 + Math.random() * 5,
+            phase: Math.random() * Math.PI * 2
+          });
+        }
+        cafeMotes = [];
+        for (let i = 0; i < 14; i++) {
+          cafeMotes.push({
+            x: 50 + Math.random() * 240,
+            y: 220 + Math.random() * 260,
+            vx: 3.5 + Math.random() * 4.5,
+            vy: -2 + Math.random() * 4,
+            phase: Math.random() * Math.PI * 2
+          });
+        }
+        const stuCoats = ["#2a3240", "#4a5360", "#3b4c47", "#5a4650"];
+        atriumStudents = [];
+        for (let i = 0; i < 4; i++) {
+          atriumStudents.push({
+            z: 0.25 + (i / 3) * 0.37,
+            u: -0.55 + (i % 4) * 0.36,
+            dir: i % 2 === 0 ? 1 : -1,
+            speed: 0.06 + Math.random() * 0.06,
+            coat: stuCoats[i % stuCoats.length],
+            phase: Math.random() * Math.PI * 2
+          });
+        }
+        clouds = [
+          { x: 24, y: 34, w: 30, speed: 1.8 },
+          { x: 108, y: 52, w: 24, speed: 1.3 },
+          { x: 148, y: 26, w: 20, speed: 2.1 }
+        ];
+        birds = [
+          { x: 42, y: 68, speed: 6.5, flapOffset: 0 },
+          { x: 54, y: 74, speed: 6.2, flapOffset: 1.4 },
+          { x: 112, y: 58, speed: 5.4, flapOffset: 2.7 }
+        ];
+      }
+      initAmbientParticles();
+
+      function clearHollowTimers() {
+        hollowTimers.forEach((t) => clearTimeout(t));
+        hollowTimers = [];
+      }
+
+      function showEasterDialogue(lines) {
+        easterDialogue.innerHTML = "";
+        lines.forEach((entry) => {
+          const p = document.createElement("p");
+          p.className = "easter-line";
+          if (entry.speaker) {
+            const sp = document.createElement("span");
+            sp.className = "easter-speaker";
+            sp.style.color = entry.color || "#f2c15a";
+            sp.textContent = entry.speaker + ": ";
+            p.appendChild(sp);
+          }
+          const txt = document.createElement("span");
+          txt.textContent = entry.text;
+          p.appendChild(txt);
+          easterDialogue.appendChild(p);
+        });
+        const hint = document.createElement("span");
+        hint.className = "easter-close-hint";
+        hint.textContent = "tap to close";
+        easterDialogue.appendChild(hint);
+        easterDialogue.classList.add("visible");
+      }
+
+      function hideEasterDialogue() {
+        easterDialogue.classList.remove("visible");
+      }
+
+      function hideAllOverlays() {
+        titleOverlay.classList.remove("visible");
+        hollowOverlay.classList.remove("visible");
+        hadesOverlay.classList.remove("visible");
+        orpheusBubble.classList.remove("visible");
+        hideEasterDialogue();
+        stage.style.cursor = "";
+      }
+
+      function resetWalkState() {
+        clearHollowTimers();
+        sound.stopHadesLoop();
+        progress = 0;
+        worldScroll = 0;
+        hesitation = 0;
+        hesitationPulse = 0;
+        doubtCueTimer = 3.2;
+        doubtCueActive = 0;
+        notes = [];
+        nextBeatTimer = 0.75;
+        noteStepCount = 0;
+        noteSpawnCount = 0;
+        melodySpawnIdx = 0;
+        sparks = [];
+        lyreNoteParticles = [];
+        dustPuffs = [];
+        stringVib = 0;
+        stringSag = 0;
+        haloBoost = 0;
+        orpheusStepSoundAcc = 0;
+        eurydiceStepSoundAcc = 0;
+        turnSubPhase = 0;
+        turnTimer = 0;
+        turnFlattenT = 0;
+        fallCamY = 0;
+        eurydiceFallY = 0;
+        hadesArrivalTimer = 0;
+        hadesCardShown = false;
+        hadesBubbleShown = false;
+        hadesStrumBoost = 0;
+        cerbHappyTimer = 0;
+        hadesLoc = 0;
+        pendingHadesLoc = 0;
+        locFadePhase = "idle";
+        locFadeAlpha = 0;
+        updateHadesLocationUI();
+        orpheusBubble.classList.remove("visible");
+        hideEasterDialogue();
+        stage.style.cursor = "";
+        hollowTimer = 0;
+        hollowTextStarted = false;
+        hollowStepAcc = 0;
+        hollowExitScroll = 0;
+        hollowWalkCycle = 0;
+        hollowDronePlayed = false;
+      }
+
+      function startWalk() {
+        sound.ensure();
+        hideAllOverlays();
+        resetWalkState();
+        gameState = STATE.WALKING;
+      }
+
+      function enterHollowWin() {
+        gameState = STATE.HOLLOW_WIN;
+        notes = [];
+        hollowTimer = 0;
+        hollowTextStarted = false;
+        hollowStepAcc = 0;
+        hollowExitScroll = worldScroll;
+        hollowWalkCycle = 0;
+        hollowDronePlayed = false;
+        hollowLinesEl.innerHTML = "";
+        retellBtn.classList.remove("shown");
+      }
+
+      function showHollowOverlayCopy() {
+        if (hollowTextStarted) return;
+        hollowTextStarted = true;
+        hollowOverlay.classList.add("visible");
+
+        CONFIG.hollowWinLines.forEach((text, i) => {
+          const p = document.createElement("p");
+          p.className = "hollow-line" + (i === 1 ? " italic" : "");
+          p.textContent = text;
+          hollowLinesEl.appendChild(p);
+          hollowTimers.push(
+            setTimeout(() => p.classList.add("shown"), 250 + i * 1050)
+          );
+        });
+
+        hollowTimers.push(
+          setTimeout(() => retellBtn.classList.add("shown"), 250 + CONFIG.hollowWinLines.length * 1050)
+        );
+      }
+
+      function triggerTurnReveal() {
+        gameState = STATE.TURN_REVEAL;
+        notes = [];
+        turnSubPhase = 0;
+        turnTimer = 0;
+        turnFlattenT = getFlattenT();
+        fallCamY = 0;
+        eurydiceFallY = getStairYAt(56 + 10, turnFlattenT) - 26;
+        sound.playMiss(3);
+      }
+
+      function updateHadesLocationUI() {
+        const total = CONFIG.locations.length;
+        const idx = ((hadesLoc % total) + total) % total;
+        const loc = CONFIG.locations[idx];
+        inviteTitleEl.textContent = loc.title;
+        inviteBodyEl.textContent = loc.body;
+        const line = loc.orpheusLine || "";
+        orpheusBubble.textContent = line;
+        orpheusBubble.classList.toggle("visible", hadesBubbleShown && line.length > 0);
+        if (locDotsEl) {
+          const dots = locDotsEl.querySelectorAll(".loc-dot");
+          dots.forEach((dot, i) => {
+            dot.classList.toggle("active", i === idx);
+          });
+        }
+      }
+
+      function switchHadesLocation(targetIdx) {
+        const total = CONFIG.locations.length;
+        const nextIdx = ((targetIdx % total) + total) % total;
+        if (locFadePhase === "idle" && nextIdx === hadesLoc) return;
+        pendingHadesLoc = nextIdx;
+        if (locFadePhase === "idle") {
+          locFadePhase = "out";
+          locFadeAlpha = 0;
+        } else if (locFadePhase === "in") {
+          locFadePhase = "out";
+        }
+        hideEasterDialogue();
+        stage.style.cursor = "";
+        if (sound.ensure() && !sound.muted && sound.ctx) {
+          sound.pluckString(NOTE_FREQ.A4, sound.ctx.currentTime, 0.28, 0.08);
+        }
+      }
+
+      function enterHadesEnding() {
+        gameState = STATE.HADES_ENDING;
+        hadesArrivalTimer = 0;
+        hadesCardShown = false;
+        hadesBubbleShown = false;
+        hadesStrumBoost = 0;
+        hadesLoc = 0;
+        pendingHadesLoc = 0;
+        locFadePhase = "idle";
+        locFadeAlpha = 0;
+        updateHadesLocationUI();
+        lyreNoteParticles = [];
+        sound.startHadesLoop();
+      }
+
+      // =========================================================================
+      // RHYTHM INPUT HANDLING
+      // =========================================================================
+      function currentPhase() {
+        if (progress < CONFIG.phase1End) return 1;
+        if (progress < CONFIG.phase2End) return 2;
+        return 3;
+      }
+
+      function spawnFootDust(x, y, alpha = 0.5) {
+        dustPuffs.push({
+          x,
+          y,
+          vx: -10 - Math.random() * 8,
+          vy: -4 - Math.random() * 6,
+          life: 0.32,
+          maxLife: 0.32,
+          alpha
+        });
+      }
+
+      function handlePluckInput() {
+        if (gameState !== STATE.WALKING) return;
+        sound.ensure();
+
+        const earlyPx = (CONFIG.hitWindowEarlyMs / 1000) * NOTE_SPEED;
+        const latePx = (CONFIG.hitWindowLateMs / 1000) * NOTE_SPEED;
+
+        let bestIdx = -1;
+        let bestDist = Infinity;
+
+        for (let i = 0; i < notes.length; i++) {
+          const n = notes[i];
+          if (n.resolved) continue;
+          const dx = n.x - TARGET_X;
+          if (dx <= earlyPx && dx >= -latePx) {
+            const absDist = Math.abs(dx);
+            if (absDist < bestDist) {
+              bestDist = absDist;
+              bestIdx = i;
+            }
+          }
+        }
+
+        if (bestIdx === -1) {
+          stringSag = 0.55;
+          sound.playOffbeatMiss();
+          return;
+        }
+
+        const hitNote = notes[bestIdx];
+        hitNote.resolved = true;
+        hitNote.hitFade = 1.0;
+
+        stringVib = 1.0;
+        stringVibDir *= -1;
+        stringSag = 0;
+        haloBoost = 1.0;
+        hesitation = 0;
+        hesitationPulse = 0;
+
+        sound.playMelodyStep(hitNote.melodyStep !== undefined ? hitNote.melodyStep : noteStepCount, currentPhase());
+        noteStepCount++;
+
+        for (let k = 0; k < 8; k++) {
+          sparks.push({
+            x: TARGET_X + (Math.random() - 0.5) * 10,
+            y: STRING_Y - 2,
+            vx: (Math.random() - 0.5) * 24 + 6,
+            vy: -30 - Math.random() * 34,
+            life: 0.45 + Math.random() * 0.3,
+            maxLife: 0.75
+          });
+        }
+
+        // Tiny floating golden note rising from Orpheus's held lyre
+        const lyreTopY = getStairYAt(96 + 11, getFlattenT()) - 22;
+        lyreNoteParticles.push({
+          x: 96 + 18 + (Math.random() - 0.5) * 4,
+          y: lyreTopY,
+          vx: (Math.random() - 0.5) * 6,
+          vy: -16,
+          life: 0.85,
+          maxLife: 0.85
+        });
+      }
+
+      const unlockAudioGesture = () => sound.unlock();
+      window.addEventListener("pointerdown", unlockAudioGesture, { passive: true });
+      window.addEventListener("touchstart", unlockAudioGesture, { passive: true });
+      window.addEventListener("click", unlockAudioGesture, { passive: true });
+      window.addEventListener("keydown", unlockAudioGesture, { passive: true });
+
+      beginBtn.addEventListener("pointerdown", () => { sound.unlock(); });
+      beginBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        startWalk();
+      });
+
+      retellBtn.addEventListener("pointerdown", () => { sound.ensure(); });
+      retellBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        startWalk();
+      });
+
+      replayBtn.addEventListener("pointerdown", () => { sound.ensure(); });
+      replayBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        startWalk();
+      });
+
+      muteBtn.addEventListener("pointerdown", (e) => {
+        e.stopPropagation();
+      });
+
+      muteBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        sound.ensure();
+        const isMuted = sound.toggleMute();
+        muteBtn.textContent = isMuted ? "✕" : "♪";
+      });
+
+      easterDialogue.addEventListener("pointerdown", (e) => {
+        e.stopPropagation();
+      });
+
+      easterDialogue.addEventListener("click", (e) => {
+        e.stopPropagation();
+        hideEasterDialogue();
+      });
+
+      function clientToHDCanvas(clientX, clientY) {
+        const rect = canvas.getBoundingClientRect();
+        return {
+          x: ((clientX - rect.left) / rect.width) * HD_W,
+          y: ((clientY - rect.top) / rect.height) * HD_H
+        };
+      }
+
+      function inBox(pt, box) {
+        return pt.x >= box.x && pt.x <= box.x + box.w && pt.y >= box.y && pt.y <= box.y + box.h;
+      }
+
+      locPrevBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (gameState === STATE.HADES_ENDING && hadesArrivalTimer >= 0.85) {
+          switchHadesLocation(hadesLoc - 1);
+        }
+      });
+
+      locNextBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (gameState === STATE.HADES_ENDING && hadesArrivalTimer >= 0.85) {
+          switchHadesLocation(hadesLoc + 1);
+        }
+      });
+
+      locDotsEl.addEventListener("click", (e) => {
+        const dot = e.target.closest(".loc-dot");
+        if (!dot) return;
+        e.stopPropagation();
+        if (gameState === STATE.HADES_ENDING && hadesArrivalTimer >= 0.85) {
+          const idx = Number(dot.dataset.loc);
+          if (!Number.isNaN(idx)) switchHadesLocation(idx);
+        }
+      });
+
+      stage.addEventListener("pointermove", (e) => {
+        if (gameState !== STATE.HADES_ENDING || hadesArrivalTimer < 0.85 || locFadePhase !== "idle") {
+          if (stage.style.cursor) stage.style.cursor = "";
+          return;
+        }
+        if (hadesCardEl && hadesCardEl.contains(e.target)) {
+          stage.style.cursor = "";
+          return;
+        }
+        const pt = clientToHDCanvas(e.clientX, e.clientY);
+        const loc = CONFIG.locations[hadesLoc];
+        stage.style.cursor = (loc && (inBox(pt, loc.godsHitbox) || inBox(pt, loc.cerbHitbox))) ? "pointer" : "";
+      });
+
+      stage.addEventListener("pointerdown", (e) => {
+        if (e.target === muteBtn || muteBtn.contains(e.target)) return;
+        if (gameState === STATE.WALKING) {
+          e.preventDefault();
+          handlePluckInput();
+        } else if (gameState === STATE.HADES_ENDING && hadesArrivalTimer >= 0.85) {
+          if (hadesCardEl && hadesCardEl.contains(e.target)) return;
+          if (e.target === easterDialogue || easterDialogue.contains(e.target)) return;
+
+          const pt = clientToHDCanvas(e.clientX, e.clientY);
+          const loc = CONFIG.locations[hadesLoc];
+          if (loc && inBox(pt, loc.godsHitbox)) {
+            e.preventDefault();
+            showEasterDialogue(loc.godsDialogue);
+            if (sound.ensure() && !sound.muted && sound.ctx) {
+              sound.pluckString(NOTE_FREQ.G4, sound.ctx.currentTime, 0.45, 0.14);
+            }
+          } else if (loc && inBox(pt, loc.cerbHitbox)) {
+            e.preventDefault();
+            cerbHappyTimer = 0.65;
+            showEasterDialogue(loc.cerberusDialogue);
+            if (sound.ensure() && !sound.muted && sound.ctx) {
+              sound.pluckString(NOTE_FREQ.C5, sound.ctx.currentTime, 0.40, 0.14);
+            }
+          } else if (easterDialogue.classList.contains("visible")) {
+            hideEasterDialogue();
+          } else {
+            e.preventDefault();
+            switchHadesLocation(hadesLoc + 1);
+          }
+        }
+      });
+
+      window.addEventListener("keydown", (e) => {
+        if (e.repeat) return;
+        if (e.code === "ArrowLeft") {
+          if (gameState === STATE.HADES_ENDING && hadesArrivalTimer >= 0.85) {
+            e.preventDefault();
+            switchHadesLocation(hadesLoc - 1);
+          }
+          return;
+        }
+        if (e.code === "Space" || e.code === "Enter" || e.code === "ArrowRight") {
+          if (gameState === STATE.WALKING) {
+            e.preventDefault();
+            handlePluckInput();
+          } else if (gameState === STATE.TITLE && (e.code === "Space" || e.code === "Enter")) {
+            e.preventDefault();
+            startWalk();
+          } else if (gameState === STATE.HADES_ENDING && hadesArrivalTimer >= 0.85 && e.code === "ArrowRight") {
+            e.preventDefault();
+            switchHadesLocation(hadesLoc + 1);
+          }
+        }
+      });
+
+      // =========================================================================
+      // UPDATE LOOP
+      // =========================================================================
+      function update(dt) {
+        elapsed += dt;
+
+        for (const em of embers) {
+          em.y -= em.vy * dt;
+          if (em.y < -4) {
+            em.y = H + 4;
+            em.x = Math.random() * W;
+          }
+        }
+
+        for (const sf of snowflakes) {
+          sf.y += sf.vy * dt;
+          sf.x += (sf.vx + Math.sin(elapsed * 1.4 + sf.phase) * 3.5) * dt;
+          if (sf.y > H + 3) {
+            sf.y = -3;
+            sf.x = Math.random() * W;
+          }
+          if (sf.x < -3) sf.x = W + 2;
+          if (sf.x > W + 3) sf.x = -2;
+        }
+
+        for (const sf of hadesSnow) {
+          sf.y += sf.vy * dt;
+          sf.x += (sf.vx + Math.sin(elapsed * 1.4 + sf.phase) * 6) * dt;
+          if (sf.y > HD_H + 4) {
+            sf.y = -4;
+            sf.x = Math.random() * HD_W;
+          }
+          if (sf.x < -4) sf.x = HD_W + 3;
+          if (sf.x > HD_W + 4) sf.x = -3;
+        }
+
+        for (const p of festivalCrowd) {
+          p.u += p.dir * p.speed * dt;
+          p.z += p.dz * dt;
+          if (p.u > 0.80) { p.u = 0.80; p.dir = -1; }
+          if (p.u < -0.80) { p.u = -0.80; p.dir = 1; }
+          if (p.z > 0.72) { p.z = 0.72; p.dz = -Math.abs(p.dz); }
+          if (p.z < 0.05) { p.z = 0.05; p.dz = Math.abs(p.dz); }
+        }
+
+        for (const cm of cafeMotes) {
+          cm.x += cm.vx * dt;
+          cm.y += cm.vy * dt + Math.sin(elapsed * 1.6 + cm.phase) * 2.5 * dt;
+          if (cm.x > HD_W - 12) cm.x = 12;
+          if (cm.y < 185) cm.y = 445;
+          if (cm.y > 450) cm.y = 190;
+        }
+
+        for (const st of atriumStudents) {
+          st.u += st.dir * st.speed * dt;
+          if (st.u > 0.75) { st.u = 0.75; st.dir = -1; }
+          if (st.u < -0.75) { st.u = -0.75; st.dir = 1; }
+        }
+
+        for (const m of pollenMotes) {
+          m.x += m.vx * dt;
+          if (m.x > W + 4) m.x = -4;
+        }
+
+        for (const c of clouds) {
+          c.x += c.speed * dt;
+          if (c.x > W + 10) c.x = -c.w - 8;
+        }
+
+        for (const b of birds) {
+          b.x += b.speed * dt;
+          if (b.x > W + 12) b.x = -12;
+        }
+
+        for (let i = dustPuffs.length - 1; i >= 0; i--) {
+          const d = dustPuffs[i];
+          d.x += d.vx * dt;
+          d.y += d.vy * dt;
+          d.life -= dt;
+          if (d.life <= 0) dustPuffs.splice(i, 1);
+        }
+
+        if (gameState === STATE.WALKING) {
+          const phase = currentPhase();
+          const speedMult = hesitation === 0 ? 1.0 : hesitation === 1 ? 0.65 : 0.25;
+
+          const canAdvance = !(progress >= 0.985 && hesitation === 2);
+          if (canAdvance) {
+            progress += (dt / CONFIG.walkDurationSec) * speedMult;
+          }
+          worldScroll += dt * 24 * speedMult;
+
+          const stepRate = 2.6 * speedMult;
+          const flattenT = getFlattenT();
+          orpheusStepSoundAcc += dt * stepRate;
+          if (orpheusStepSoundAcc >= 1) {
+            orpheusStepSoundAcc -= 1;
+            sound.playFootstep(false, 0.75);
+            spawnFootDust(96 + 4, getStairYAt(96 + 11, flattenT) - 1, 0.45);
+          }
+
+          if (phase < 3) {
+            eurydiceStepSoundAcc += dt * stepRate;
+            if (eurydiceStepSoundAcc >= 1) {
+              eurydiceStepSoundAcc -= 1;
+              const eurVol =
+                phase === 1
+                  ? 0.55
+                  : Math.max(0, 0.55 * (1 - (progress - CONFIG.phase1End) / 0.22));
+              if (eurVol > 0.04) {
+                const eurX =
+                  progress <= CONFIG.phase1End
+                    ? 34
+                    : 34 - ((progress - CONFIG.phase1End) / (1 - CONFIG.phase1End)) * 22;
+                sound.playFootstep(true, eurVol);
+                spawnFootDust(eurX + 4, getStairYAt(eurX + 10, flattenT) - 1, eurVol * 0.6);
+              }
+            }
+          }
+
+          if (phase === 3 && hesitation === 0) {
+            doubtCueTimer -= dt;
+            if (doubtCueTimer <= 0) {
+              doubtCueActive = 0.75;
+              doubtCueTimer = 3.2 + Math.random() * 2.2;
+            }
+          }
+          if (doubtCueActive > 0) doubtCueActive = Math.max(0, doubtCueActive - dt);
+
+          nextBeatTimer -= dt;
+          if (nextBeatTimer <= 0 && progress < 0.97) {
+            const step = MELODY_LOOP[melodySpawnIdx % MELODY_LOOP.length];
+            notes.push({
+              x: SPAWN_X,
+              kind: step.kind,
+              melodyStep: melodySpawnIdx,
+              resolved: false,
+              missed: false,
+              hitFade: 0
+            });
+            melodySpawnIdx += 1;
+            nextBeatTimer = step.gapBeats * BEAT_SEC;
+          }
+
+          const missThresholdPx = (CONFIG.hitWindowLateMs / 1000) * NOTE_SPEED;
+          for (let i = notes.length - 1; i >= 0; i--) {
+            const n = notes[i];
+            if (!n.resolved) {
+              n.x -= NOTE_SPEED * dt;
+              if (!n.missed && n.x < TARGET_X - missThresholdPx) {
+                n.missed = true;
+                n.resolved = true;
+                hesitation += 1;
+                hesitationPulse = 1.0;
+                stringSag = 1.0;
+
+                if (hesitation >= 3) {
+                  triggerTurnReveal();
+                  return;
+                } else {
+                  sound.playMiss(hesitation);
+                }
+              }
+            } else if (n.hitFade > 0) {
+              n.hitFade -= dt * 3.5;
+              if (n.hitFade <= 0) {
+                notes.splice(i, 1);
+              }
+            } else {
+              n.x -= NOTE_SPEED * dt;
+              if (n.x < -12) notes.splice(i, 1);
+            }
+          }
+
+          for (let i = sparks.length - 1; i >= 0; i--) {
+            const s = sparks[i];
+            s.x += s.vx * dt;
+            s.y += s.vy * dt;
+            s.life -= dt;
+            if (s.life <= 0) sparks.splice(i, 1);
+          }
+
+          for (let i = lyreNoteParticles.length - 1; i >= 0; i--) {
+            const ln = lyreNoteParticles[i];
+            ln.x += ln.vx * dt;
+            ln.y += ln.vy * dt;
+            ln.life -= dt;
+            if (ln.life <= 0) lyreNoteParticles.splice(i, 1);
+          }
+
+          stringVib = Math.max(0, stringVib - dt * 2.4);
+          stringSag = Math.max(0, stringSag - dt * 1.4);
+          haloBoost = Math.max(0, haloBoost - dt * 2.0);
+          hesitationPulse = Math.max(0, hesitationPulse - dt * 1.6);
+
+          if (progress >= 1.0) {
+            progress = 1.0;
+            enterHollowWin();
+          }
+        } else if (gameState === STATE.HOLLOW_WIN) {
+          hollowTimer += dt;
+          if (hollowTimer < 1.75) {
+            hollowWalkCycle += dt * 26;
+            hollowStepAcc += dt * 2.6;
+            if (hollowStepAcc >= 1) {
+              hollowStepAcc -= 1;
+              const fadeVol = Math.max(0.15, 0.7 * (1 - hollowTimer / 1.75));
+              sound.playFootstep(false, fadeVol);
+            }
+          }
+          if (hollowTimer >= 2.85 && !hollowDronePlayed) {
+            hollowDronePlayed = true;
+            sound.playHollowWinDrone();
+          }
+          if (hollowTimer >= 4.75 && !hollowTextStarted) {
+            showHollowOverlayCopy();
+          }
+        } else if (gameState === STATE.TURN_REVEAL) {
+          turnTimer += dt;
+          if (turnSubPhase === 0 && turnTimer >= 1.55) {
+            turnSubPhase = 1;
+            turnTimer = 0;
+            sound.playFallGlissando();
+          } else if (turnSubPhase === 1) {
+            const camT = Math.min(1, turnTimer / 1.3);
+            const easeOut = 1 - Math.pow(1 - camT, 2);
+            fallCamY = easeOut * 145;
+            if (turnTimer >= 2.3) {
+              turnSubPhase = 2;
+              turnTimer = 0;
+            }
+          } else if (turnSubPhase === 2 && turnTimer >= 1.3) {
+            turnSubPhase = 3;
+            turnTimer = 0;
+          } else if (turnSubPhase === 3 && turnTimer >= 0.7) {
+            enterHadesEnding();
+          }
+        } else if (gameState === STATE.HADES_ENDING) {
+          hadesArrivalTimer += dt;
+          hadesStrumBoost = Math.max(0, hadesStrumBoost - dt);
+          cerbHappyTimer = Math.max(0, cerbHappyTimer - dt);
+          if (locFadePhase === "out") {
+            locFadeAlpha = Math.min(1, locFadeAlpha + dt / 0.22);
+            if (locFadeAlpha >= 1) {
+              hadesLoc = pendingHadesLoc;
+              updateHadesLocationUI();
+              locFadePhase = "in";
+            }
+          } else if (locFadePhase === "in") {
+            locFadeAlpha = Math.max(0, locFadeAlpha - dt / 0.22);
+            if (locFadeAlpha <= 0) {
+              locFadePhase = "idle";
+            }
+          }
+          for (let i = lyreNoteParticles.length - 1; i >= 0; i--) {
+            const ln = lyreNoteParticles[i];
+            ln.x += ln.vx * dt;
+            ln.y += ln.vy * dt;
+            ln.life -= dt;
+            if (ln.life <= 0) lyreNoteParticles.splice(i, 1);
+          }
+          if (!hadesBubbleShown && hadesArrivalTimer >= 0.85) {
+            hadesBubbleShown = true;
+            const loc = CONFIG.locations[hadesLoc];
+            if (loc && loc.orpheusLine) {
+              orpheusBubble.textContent = loc.orpheusLine;
+              orpheusBubble.classList.add("visible");
+            } else {
+              orpheusBubble.classList.remove("visible");
+            }
+          }
+          if (!hadesCardShown && hadesArrivalTimer >= 1.65) {
+            hadesCardShown = true;
+            hadesOverlay.classList.add("visible");
+          }
+        }
+      }
+
+      // =========================================================================
+      // RENDERING: CIRCULAR-SHAFT SPIRAL STAIRS, VALLEY & LIGHTING
+      // =========================================================================
+      function drawCylindricalShaftWall(scrollPx, topY, height) {
+        // Cylindrical vertical bands: darker curving edges, subtly lighter center
+        for (let x = 0; x < W; x += 4) {
+          const norm = screenXToNorm(x + 2);
+          const curve = Math.cos(norm * 1.15);
+          if (curve < 0.58) {
+            ctx.fillStyle = "#0a0710";
+          } else if (curve < 0.80) {
+            ctx.fillStyle = "#110d1b";
+          } else if (curve < 0.94) {
+            ctx.fillStyle = "#161123";
+          } else {
+            ctx.fillStyle = "#191328";
+          }
+          ctx.fillRect(x, topY, 4, height);
+        }
+
+        // Faint curved horizontal stone masonry courses wrapping the shaft
+        const courseScroll = Math.floor(scrollPx * 0.25) % 24;
+        ctx.fillStyle = "rgba(42, 34, 62, 0.34)";
+        for (let baseRow = topY + courseScroll; baseRow < topY + height; baseRow += 24) {
+          for (let x = 0; x < W; x += 3) {
+            const norm = screenXToNorm(x + 1);
+            const cy = Math.round(baseRow + Math.cos(norm * 1.15) * 5);
+            if (cy >= topY && cy < topY + height) {
+              ctx.fillRect(x, cy, 3, 1);
+            }
+          }
+        }
+      }
+
+      function drawSpiralShaftBackground(scrollPx, showTorches, flattenT = 0) {
+        // 1. Cylindrical stone shaft wall
+        drawCylindricalShaftWall(scrollPx, 0, H);
+
+        // 2. Rotating recessed arches & fluted pilasters around the curved shaft
+        const colSpan = 52;
+        const colShift = (scrollPx * 0.65) % colSpan;
+        for (let arcStart = -colSpan; arcStart < W + colSpan; arcStart += colSpan) {
+          const arcPos = arcStart - colShift;
+          const cx = Math.round(arcPosToScreenX(arcPos));
+          const cxRight = Math.round(arcPosToScreenX(arcPos + 11));
+          const cw = Math.max(4, cxRight - cx);
+
+          if (cx + cw < -4 || cx > W + 4) continue;
+
+          const baseFloor = Math.round(getStairYAt(Math.max(0, Math.min(W, cx + cw * 0.5)), flattenT));
+          const archNextX = Math.round(arcPosToScreenX(arcPos + 38));
+
+          // Faint recessed arch niche between pilasters
+          if (archNextX > cx + cw + 4 && cx + cw < W && archNextX > 0) {
+            const nx0 = Math.max(0, cx + cw + 3);
+            const nx1 = Math.min(W, archNextX - 3);
+            if (nx1 > nx0) {
+              const nicheTop = Math.max(26, baseFloor - 118);
+              ctx.fillStyle = "rgba(7, 5, 13, 0.55)";
+              ctx.fillRect(nx0, nicheTop + 8, nx1 - nx0, Math.max(0, baseFloor - nicheTop - 4));
+              ctx.fillStyle = "rgba(44, 35, 66, 0.35)";
+              ctx.fillRect(nx0 + 1, nicheTop + 6, Math.max(1, nx1 - nx0 - 2), 2);
+            }
+          }
+
+          // Fluted pilaster column projected onto cylindrical wall
+          const colTop = Math.max(12, baseFloor - 142);
+          ctx.fillStyle = "#1d172c";
+          ctx.fillRect(cx, colTop, cw, Math.max(10, baseFloor - colTop));
+          if (cw >= 6) {
+            ctx.fillStyle = "#2b2340";
+            ctx.fillRect(cx + 1, colTop, Math.max(1, Math.floor(cw * 0.3)), Math.max(10, baseFloor - colTop));
+            ctx.fillStyle = "#130f1f";
+            ctx.fillRect(cx + cw - 2, colTop + 18, 1, Math.max(6, baseFloor - colTop - 24));
+          }
+          // Capital & moss accents
+          ctx.fillStyle = "#31284a";
+          ctx.fillRect(cx - 1, colTop, cw + 2, 5);
+          ctx.fillStyle = "#2b4738";
+          ctx.fillRect(cx + 1, baseFloor - 12, Math.min(cw - 1, 3), 2);
+
+          // Wall sconce mounted on the rotating pilaster
+          if (showTorches && cx + cw > 4 && cx < W - 4) {
+            const tx = cx + cw;
+            const ty = baseFloor - 58;
+            ctx.fillStyle = "#3a2e38";
+            ctx.fillRect(tx - 1, ty + 4, 3, 2);
+            ctx.fillStyle = "#593b29";
+            ctx.fillRect(tx + 1, ty, 3, 11);
+            ctx.fillStyle = "#7a5338";
+            ctx.fillRect(tx, ty - 1, 5, 2);
+
+            const flick = Math.floor(elapsed * 10 + arcStart) % 3;
+            ctx.fillStyle = "#d9562b";
+            ctx.fillRect(tx, ty - 6 - (flick === 1 ? 1 : 0), 5, 5);
+            ctx.fillStyle = "#f2a438";
+            ctx.fillRect(tx + 1, ty - 5 - (flick === 2 ? 1 : 0), 3, 4);
+            ctx.fillStyle = "#fff1a6";
+            ctx.fillRect(tx + 2, ty - 3, 1, 2);
+          }
+        }
+
+        // 3. Deep abyss & shadowed lower spiral turn beneath the stairs
+        for (let x = 0; x < W; x += 2) {
+          const sy = Math.round(getStairYAt(x + 1, flattenT));
+          ctx.fillStyle = "#08060e";
+          ctx.fillRect(x, sy + 14, 2, H - (sy + 14));
+        }
+
+        // Distant faint lower turn of the spiral staircase (~56px below)
+        const lowerStepSpan = 14;
+        const lowerShift = (scrollPx * 0.45) % lowerStepSpan;
+        for (let a = -lowerStepSpan; a < W + lowerStepSpan; a += lowerStepSpan) {
+          const a0 = a - lowerShift;
+          const sx0 = Math.round(arcPosToScreenX(a0));
+          const sx1 = Math.round(arcPosToScreenX(a0 + lowerStepSpan));
+          const sw = Math.max(1, sx1 - sx0);
+          const lsy = Math.round(getStairYAt((sx0 + sx1) * 0.5, 0) + 56 + flattenT * 18);
+          if (lsy < H - 4) {
+            ctx.fillStyle = "#130f1d";
+            ctx.fillRect(sx0, lsy, sw, 6);
+            ctx.fillStyle = "#1b1629";
+            ctx.fillRect(sx0, lsy, sw, 1);
+          }
+        }
+
+        // 4. Curved stone spiral steps (scroll down-left as Orpheus climbs)
+        if (flattenT < 0.99) {
+          const stepSpan = 12;
+          const stepShift = scrollPx % stepSpan;
+          for (let a = -stepSpan; a < W + stepSpan; a += stepSpan) {
+            const a0 = a - stepShift;
+            const a1 = a0 + stepSpan;
+            const sx0 = Math.round(arcPosToScreenX(a0));
+            const sx1 = Math.round(arcPosToScreenX(a1));
+            const sw = Math.max(1, sx1 - sx0);
+            if (sx1 < -2 || sx0 > W + 2) continue;
+
+            const sy = Math.round(getStairYAt((sx0 + sx1) * 0.5, flattenT));
+            // Stone underside corbel
+            ctx.fillStyle = "#151121";
+            ctx.fillRect(sx0, sy + 7, sw, 8);
+            // Vertical riser face
+            ctx.fillStyle = "#231c33";
+            ctx.fillRect(sx0, sy + 3, sw, 5);
+            ctx.fillStyle = "#1a1426";
+            ctx.fillRect(sx0, sy + 3, 1, 5);
+            // Step tread & beveled highlight lip
+            ctx.fillStyle = "#332a4a";
+            ctx.fillRect(sx0, sy, sw, 3);
+            ctx.fillStyle = "#483b66";
+            ctx.fillRect(sx0, sy, sw, 1);
+          }
+        } else {
+          // Leveled stone landing at cave mouth plateau
+          ctx.fillStyle = "#1c1629";
+          ctx.fillRect(0, VALLEY_FLOOR_Y, W, 16);
+          ctx.fillStyle = "#352b4a";
+          ctx.fillRect(0, VALLEY_FLOOR_Y, W, 2);
+        }
+
+        // 5. Jagged ceiling rock rim at very top
+        const ceilOff = Math.floor(scrollPx * 0.25) % 28;
+        for (let x = -28; x < W + 28; x += 28) {
+          const sx = x - ceilOff;
+          ctx.fillStyle = "#07050c";
+          ctx.fillRect(sx, 0, 28, 18);
+          ctx.fillRect(sx + 4, 18, 9, 10);
+          ctx.fillRect(sx + 18, 18, 6, 8);
+        }
+      }
+
+      function drawCaveMouthArch(archX, drawInteriorMask = false) {
+        if (drawInteriorMask) {
+          ctx.fillStyle = "#120e1c";
+          ctx.fillRect(0, 0, archX, VALLEY_FLOOR_Y);
+          ctx.fillStyle = "#1c1629";
+          ctx.fillRect(0, VALLEY_FLOOR_Y, archX, H - VALLEY_FLOOR_Y);
+        }
+
+        ctx.fillStyle = "#1f192b";
+        ctx.fillRect(archX - 10, 0, 12, 42);
+        ctx.fillRect(archX - 6, 42, 8, 22);
+        ctx.fillRect(archX - 4, 64, 5, 20);
+        ctx.fillRect(archX - 5, 148, 6, VALLEY_FLOOR_Y - 148);
+        ctx.fillRect(archX - 8, 176, 10, VALLEY_FLOOR_Y - 176);
+
+        ctx.fillStyle = "#5c4d49";
+        ctx.fillRect(archX + 1, 16, 2, 26);
+        ctx.fillRect(archX, 42, 2, 22);
+        ctx.fillRect(archX, 64, 1, 20);
+        ctx.fillRect(archX, 148, 2, 28);
+        ctx.fillRect(archX + 1, 176, 2, 20);
+      }
+
+      function drawValleyScene(caveEdgeX) {
+        const skyBands = [
+          [0, 38, "#87b8d9"],
+          [38, 40, "#a8cfe3"],
+          [78, 42, "#cde2dc"],
+          [120, 38, "#ebe9ce"],
+          [158, 38, "#f9ecc8"]
+        ];
+        for (const [y, h, col] of skyBands) {
+          ctx.fillStyle = col;
+          ctx.fillRect(0, y, W, h);
+        }
+
+        ctx.fillStyle = "rgba(255, 250, 224, 0.55)";
+        ctx.fillRect(118, 40, 18, 18);
+        ctx.fillStyle = "#fff9e0";
+        ctx.fillRect(121, 43, 12, 12);
+
+        for (const c of clouds) {
+          const cx = Math.round(c.x);
+          const cy = Math.round(c.y);
+          ctx.fillStyle = "#f7f3e6";
+          ctx.fillRect(cx, cy, c.w, 6);
+          ctx.fillRect(cx + 4, cy - 3, c.w - 8, 3);
+          ctx.fillRect(cx + 8, cy - 5, c.w - 16, 2);
+          ctx.fillStyle = "#dce6e2";
+          ctx.fillRect(cx + 2, cy + 5, c.w - 4, 2);
+        }
+
+        for (const b of birds) {
+          const bx = Math.round(b.x);
+          const by = Math.round(b.y);
+          const flap = Math.sin(elapsed * 5 + b.flapOffset) > 0 ? -1 : 0;
+          ctx.fillStyle = "#5c6c82";
+          ctx.fillRect(bx, by, 2, 1);
+          ctx.fillRect(bx - 2, by + flap, 2, 1);
+          ctx.fillRect(bx + 2, by + flap, 2, 1);
+        }
+
+        ctx.fillStyle = "#91a2b8";
+        for (let x = 0; x < W; x += 2) {
+          const h1 = 138 + Math.round(Math.sin(x * 0.045) * 15 + Math.cos(x * 0.09) * 6);
+          ctx.fillRect(x, h1, 2, VALLEY_FLOOR_Y - h1);
+        }
+
+        ctx.fillStyle = "#7a9e6a";
+        for (let x = 0; x < W; x += 2) {
+          const h2 = 160 + Math.round(Math.sin(x * 0.05 + 1.2) * 10);
+          ctx.fillRect(x, h2, 2, VALLEY_FLOOR_Y - h2);
+        }
+
+        ctx.fillStyle = "#dcd3bf";
+        ctx.fillRect(68, 148, 3, 14);
+        ctx.fillRect(75, 150, 3, 12);
+        ctx.fillStyle = "#ebe3d2";
+        ctx.fillRect(66, 146, 13, 2);
+
+        const cypresses = [
+          { x: 46, y: 142, h: 20 },
+          { x: 54, y: 146, h: 17 },
+          { x: 112, y: 139, h: 23 },
+          { x: 120, y: 145, h: 18 },
+          { x: 146, y: 141, h: 21 }
+        ];
+        for (const tr of cypresses) {
+          ctx.fillStyle = "#3f5e41";
+          ctx.fillRect(tr.x + 1, tr.y, 2, tr.h);
+          ctx.fillRect(tr.x, tr.y + 4, 4, tr.h - 6);
+          ctx.fillRect(tr.x - 1, tr.y + 8, 6, tr.h - 11);
+          ctx.fillStyle = "#527551";
+          ctx.fillRect(tr.x + 1, tr.y + 5, 2, tr.h - 9);
+        }
+
+        ctx.fillStyle = "#5e8a4d";
+        ctx.fillRect(0, 176, W, VALLEY_FLOOR_Y - 176);
+        ctx.fillStyle = "#73a15c";
+        ctx.fillRect(0, 178, W, 6);
+
+        ctx.fillStyle = "#4d783f";
+        ctx.fillRect(0, VALLEY_FLOOR_Y, W, H - VALLEY_FLOOR_Y);
+        ctx.fillStyle = "#6b9955";
+        ctx.fillRect(0, VALLEY_FLOOR_Y, W, 4);
+
+        ctx.fillStyle = "#ccb891";
+        ctx.fillRect(0, VALLEY_FLOOR_Y + 4, W, 16);
+        ctx.fillStyle = "#dfd0ad";
+        ctx.fillRect(0, VALLEY_FLOOR_Y + 5, W, 6);
+        ctx.fillStyle = "#b5a079";
+        ctx.fillRect(28, VALLEY_FLOOR_Y + 14, 18, 2);
+        ctx.fillRect(88, VALLEY_FLOOR_Y + 8, 12, 2);
+        ctx.fillRect(126, VALLEY_FLOOR_Y + 15, 16, 2);
+
+        const sway = Math.sin(elapsed * 2.6) > 0.25 ? 1 : 0;
+        const tufts = [32, 48, 66, 94, 118, 138, 150];
+        ctx.fillStyle = "#85b569";
+        for (const gx of tufts) {
+          ctx.fillRect(gx, VALLEY_FLOOR_Y - 2, 1, 3);
+          ctx.fillRect(gx + 2 + sway, VALLEY_FLOOR_Y - 3, 1, 4);
+        }
+
+        const flowers = [
+          [40, VALLEY_FLOOR_Y + 26, "#fff6d6"],
+          [58, VALLEY_FLOOR_Y + 38, "#f2746b"],
+          [82, VALLEY_FLOOR_Y + 30, "#f7d560"],
+          [114, VALLEY_FLOOR_Y + 27, "#fff6d6"],
+          [134, VALLEY_FLOOR_Y + 40, "#f2746b"],
+          [148, VALLEY_FLOOR_Y + 29, "#f7d560"]
+        ];
+        for (const [fx, fy, fcol] of flowers) {
+          ctx.fillStyle = "#3a6130";
+          ctx.fillRect(fx, fy + 2, 1, 3);
+          ctx.fillStyle = fcol;
+          ctx.fillRect(fx - 1, fy, 3, 2);
+        }
+
+        if (caveEdgeX > 0) {
+          ctx.fillStyle = "#0e0a16";
+          ctx.fillRect(0, 52, caveEdgeX, VALLEY_FLOOR_Y - 52);
+          ctx.fillStyle = "#1c1629";
+          ctx.fillRect(0, VALLEY_FLOOR_Y, caveEdgeX, 18);
+
+          ctx.fillStyle = "#261f33";
+          ctx.fillRect(0, 0, caveEdgeX + 8, 48);
+          ctx.fillRect(0, 48, caveEdgeX + 4, 20);
+          ctx.fillRect(caveEdgeX - 4, 68, 8, VALLEY_FLOOR_Y - 68);
+          ctx.fillStyle = "#3d3347";
+          ctx.fillRect(caveEdgeX + 3, 48, 2, 22);
+          ctx.fillRect(caveEdgeX + 2, 74, 2, VALLEY_FLOOR_Y - 74);
+          ctx.fillStyle = "#4d783f";
+          ctx.fillRect(caveEdgeX + 1, 44, 6, 4);
+          ctx.fillRect(caveEdgeX, 162, 5, 4);
+        }
+
+        for (const m of pollenMotes) {
+          const py = m.y + Math.sin(elapsed * 2 + m.phase) * 3;
+          ctx.fillStyle = "rgba(255, 246, 186, 0.72)";
+          ctx.fillRect(Math.round(m.x), Math.round(py), 1, 1);
+        }
+      }
+
+      function getTorchScreenPositions(scrollPx, flattenT = 0) {
+        const list = [];
+        const colSpan = 52;
+        const colShift = (scrollPx * 0.65) % colSpan;
+        for (let arcStart = -colSpan; arcStart < W + colSpan; arcStart += colSpan) {
+          const arcPos = arcStart - colShift;
+          const cx = Math.round(arcPosToScreenX(arcPos));
+          const cw = Math.max(4, Math.round(arcPosToScreenX(arcPos + 11) - cx));
+          if (cx + cw > 4 && cx < W - 4) {
+            const baseFloor = Math.round(getStairYAt(Math.max(0, Math.min(W, cx + cw * 0.5)), flattenT));
+            list.push({ x: cx + cw + 2, y: baseFloor - 60 });
+          }
+        }
+        return list;
+      }
+
+      function carveSteppedLight(tCtx, cx, cy, radius) {
+        if (radius <= 1) return;
+        const steps = 4;
+        for (let s = steps; s >= 1; s--) {
+          const r = Math.round((radius * s) / steps);
+          const alpha = s === 1 ? 0.95 : s === 2 ? 0.65 : s === 3 ? 0.35 : 0.16;
+          tCtx.fillStyle = `rgba(0,0,0,${alpha})`;
+          tCtx.beginPath();
+          tCtx.arc(Math.round(cx), Math.round(cy), r, 0, Math.PI * 2);
+          tCtx.fill();
+        }
+      }
+
+      function drawDarknessOverlay(orpheusX, orpheusY, showTorches, flattenT = 0) {
+        const p1 = CONFIG.phase1End;
+        const p2 = CONFIG.phase2End;
+
+        let ambientDark = 0.34;
+        let haloRadius = 96;
+        if (progress > p1 && progress <= p2) {
+          const t = (progress - p1) / (p2 - p1);
+          ambientDark = 0.34 + t * 0.60;
+          haloRadius = 96 - t * 50;
+        } else if (progress > p2) {
+          ambientDark = 0.95;
+          haloRadius = 46;
+        }
+
+        // Bias halo down-and-left when peering back down the dark stairwell
+        let haloShiftX = 0;
+        let haloShiftY = 0;
+        if (hesitation === 1) {
+          haloRadius *= 0.86;
+          haloShiftX = -5;
+          haloShiftY = 3;
+        } else if (hesitation === 2) {
+          haloRadius *= 0.76;
+          haloShiftX = -11;
+          haloShiftY = 7;
+        }
+        haloRadius += haloBoost * 7 + Math.sin(elapsed * 9) * 1.5;
+
+        lightCtx.globalCompositeOperation = "source-over";
+        lightCtx.clearRect(0, 0, W, H);
+        lightCtx.fillStyle = `rgba(6, 4, 11, ${ambientDark.toFixed(3)})`;
+        lightCtx.fillRect(0, 0, W, H);
+
+        lightCtx.globalCompositeOperation = "destination-out";
+
+        carveSteppedLight(
+          lightCtx,
+          orpheusX + 14 + haloShiftX,
+          orpheusY + 14 + haloShiftY,
+          haloRadius
+        );
+
+        if (showTorches) {
+          const torchFade =
+            progress <= p1 * 0.8 ? 1 : Math.max(0, 1 - (progress - p1 * 0.8) / (p1 * 0.25));
+          if (torchFade > 0.05) {
+            const torches = getTorchScreenPositions(worldScroll, flattenT);
+            for (const tr of torches) {
+              carveSteppedLight(lightCtx, tr.x, tr.y, 48 * torchFade);
+            }
+          }
+        }
+
+        if (progress > p2) {
+          const exitT = (progress - p2) / (1 - p2);
+          const exitR = 16 + exitT * 52;
+          carveSteppedLight(lightCtx, W + 2, VALLEY_FLOOR_Y - 36, exitR);
+        }
+
+        ctx.drawImage(lightCanvas, 0, 0);
+
+        ctx.fillStyle = "rgba(242, 193, 90, 0.08)";
+        ctx.beginPath();
+        ctx.arc(
+          orpheusX + 14 + haloShiftX,
+          orpheusY + 14 + haloShiftY,
+          Math.max(14, haloRadius * 0.55),
+          0,
+          Math.PI * 2
+        );
+        ctx.fill();
+      }
+
+      function drawApproachingCaveExit() {
+        if (progress <= 0.84) return;
+        const t = Math.min(1, (progress - 0.84) / 0.16);
+        const archX = Math.round(W - t * 26);
+
+        const grad = ctx.createLinearGradient(archX - 18, 0, W, 0);
+        grad.addColorStop(0, "rgba(255, 245, 210, 0)");
+        grad.addColorStop(0.55, `rgba(255, 242, 200, ${(0.22 + t * 0.45).toFixed(2)})`);
+        grad.addColorStop(1, `rgba(255, 248, 224, ${(0.45 + t * 0.50).toFixed(2)})`);
+        ctx.fillStyle = grad;
+        ctx.fillRect(archX - 18, 0, W - (archX - 18), VALLEY_FLOOR_Y + 2);
+
+        ctx.fillStyle = `rgba(255, 242, 194, ${(0.14 * t).toFixed(2)})`;
+        ctx.beginPath();
+        ctx.moveTo(archX, 64);
+        ctx.lineTo(W, 52);
+        ctx.lineTo(W, VALLEY_FLOOR_Y);
+        ctx.lineTo(Math.max(70, archX - 42), VALLEY_FLOOR_Y);
+        ctx.closePath();
+        ctx.fill();
+
+        drawCaveMouthArch(archX, false);
+      }
+
+      function drawTinyIndicator(x, y, text, alpha = 1) {
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = "#f2c15a";
+        ctx.font = "bold 9px monospace";
+        ctx.textAlign = "center";
+        ctx.fillText(text, Math.round(x), Math.round(y));
+        ctx.restore();
+      }
+
+      function drawDust() {
+        for (const d of dustPuffs) {
+          const a = Math.max(0, (d.life / d.maxLife) * d.alpha);
+          ctx.fillStyle = `rgba(200, 185, 165, ${a.toFixed(2)})`;
+          ctx.fillRect(Math.round(d.x), Math.round(d.y), 2, 1);
+        }
+      }
+
+      function drawLyreUI() {
+        ctx.fillStyle = "rgba(8, 6, 12, 0.72)";
+        ctx.fillRect(0, STRING_Y - 15, W, 50);
+
+        // Tiny golden lyre-frame posts at both ends of string
+        ctx.fillStyle = "#b87a21";
+        ctx.fillRect(9, STRING_Y - 5, 2, 10);
+        ctx.fillRect(W - 11, STRING_Y - 5, 2, 10);
+        ctx.fillStyle = "#f7cc5c";
+        ctx.fillRect(9, STRING_Y - 6, 2, 2);
+        ctx.fillRect(W - 11, STRING_Y - 6, 2, 2);
+
+        const sagOffset = stringSag * 2.5;
+        const vibAmp = stringVib * 2.6 * stringVibDir;
+        ctx.fillStyle = hesitation >= 2 ? "#9a7a42" : "#e5b856";
+
+        for (let x = 11; x <= W - 11; x++) {
+          const distCenter = 1 - Math.abs(x - TARGET_X) / (W / 2 - 11);
+          const yOff =
+            Math.sin(elapsed * 48) * vibAmp * Math.max(0, distCenter) +
+            sagOffset * Math.max(0, distCenter);
+          ctx.fillRect(x, Math.round(STRING_Y + yOff), 1, 1);
+        }
+
+        // Tiny fret ticks flanking the pluck zone (zero circles)
+        ctx.fillStyle = "rgba(242, 193, 90, 0.45)";
+        ctx.fillRect(TARGET_X - 7, STRING_Y - 1, 1, 3);
+        ctx.fillRect(TARGET_X + 7, STRING_Y - 1, 1, 3);
+
+        // Faint/hollow target musical note seated on the string at TARGET_X
+        const pulseY = haloBoost > 0.1 ? -1 : 0;
+        const targetPal = {
+          o: haloBoost > 0.1 ? "rgba(255, 245, 204, 0.95)" : "rgba(242, 193, 90, 0.55)"
+        };
+        drawSprite(ctx, PIXEL_NOTE_TARGET, targetPal, TARGET_X - 2, STRING_Y - 8 + pulseY, false);
+
+        const activeNotePal = {
+          s: "#f7cc5c",
+          h: "#fff5cc"
+        };
+        const missedNotePal = {
+          s: "rgba(150, 125, 95, 0.40)",
+          h: "rgba(150, 125, 95, 0.40)"
+        };
+
+        for (const n of notes) {
+          if (n.hitFade > 0) {
+            const a = Math.max(0, n.hitFade);
+            const riseY = Math.round((1 - a) * -5);
+            const hitPal = {
+              s: `rgba(255, 245, 204, ${a.toFixed(2)})`,
+              h: `rgba(255, 255, 255, ${a.toFixed(2)})`
+            };
+            const hitSprite = n.kind === "double" ? PIXEL_NOTE_DOUBLE : PIXEL_NOTE_SINGLE;
+            drawSprite(ctx, hitSprite, hitPal, TARGET_X - 2, STRING_Y - 8 + riseY, false);
+          } else if (!n.missed) {
+            const nx = Math.round(n.x);
+            // Soft trailing tail pixels behind the notehead
+            ctx.fillStyle = "rgba(242, 193, 90, 0.30)";
+            ctx.fillRect(nx + (n.kind === "double" ? 9 : 4), STRING_Y, 4, 1);
+            const spr = n.kind === "double" ? PIXEL_NOTE_DOUBLE : PIXEL_NOTE_SINGLE;
+            drawSprite(ctx, spr, activeNotePal, nx - 2, STRING_Y - 8, false);
+          } else {
+            drawSprite(ctx, PIXEL_NOTE_SINGLE, missedNotePal, Math.round(n.x) - 2, STRING_Y - 8, false);
+          }
+        }
+
+        for (const s of sparks) {
+          const a = Math.max(0, s.life / s.maxLife);
+          ctx.fillStyle = `rgba(255, 227, 138, ${a.toFixed(2)})`;
+          ctx.fillRect(Math.round(s.x), Math.round(s.y), 2, 2);
+        }
+      }
+
+      // =========================================================================
+      // HADES ASTANA FESTIVAL SCENE (324x576, 1-point perspective alley + Arena)
+      // =========================================================================
+      function alleyHalfW(y) {
+        return 50 + ((y - 280) / 180) * 112;
+      }
+
+      function drawHadesAstanaFestival() {
+        // 1. Deep frosty winter night sky gradient
+        const skyGrad = ctx.createLinearGradient(0, 0, 0, 220);
+        skyGrad.addColorStop(0, "#080d1c");
+        skyGrad.addColorStop(0.55, "#111c38");
+        skyGrad.addColorStop(1, "#1e2d52");
+        ctx.fillStyle = skyGrad;
+        ctx.fillRect(0, 0, HD_W, 225);
+
+        // Twinkling stars + soft crescent moon
+        for (const st of hadesStars) {
+          const tw = 0.25 + 0.6 * (0.5 + 0.5 * Math.sin(elapsed * 2.1 + st.phase));
+          ctx.fillStyle = `rgba(225, 238, 255, ${tw.toFixed(2)})`;
+          ctx.fillRect(Math.round(st.x), Math.round(st.y), 2, 2);
+        }
+        ctx.fillStyle = "#f7f1d5";
+        ctx.beginPath();
+        ctx.arc(40, 44, 8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#0a1124";
+        ctx.beginPath();
+        ctx.arc(44, 42, 7, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Soft stadium floodlight aura rising behind Astana Arena
+        const aura = ctx.createRadialGradient(162, 236, 16, 162, 228, 150);
+        aura.addColorStop(0, "rgba(135, 205, 255, 0.26)");
+        aura.addColorStop(0.6, "rgba(110, 175, 240, 0.08)");
+        aura.addColorStop(1, "rgba(18, 28, 56, 0)");
+        ctx.fillStyle = aura;
+        ctx.fillRect(0, 110, HD_W, 175);
+
+        // 2. Iconic Front-Facing Astana Arena (x = 34..290, y = 188..282)
+        const arenaCx = 162;
+        const arenaHalfW = 128;
+        for (let dx = -arenaHalfW; dx <= arenaHalfW; dx += 2) {
+          const t = dx / arenaHalfW;
+          const arch = Math.sqrt(Math.max(0, 1 - t * t));
+          const topY = Math.round(216 - arch * 28);
+          const x = arenaCx + dx;
+
+          const shade = Math.round(170 - Math.abs(t) * 45);
+          ctx.fillStyle = `rgb(${shade}, ${shade + 18}, ${shade + 36})`;
+          ctx.fillRect(x, topY, 2, 266 - topY);
+
+          ctx.fillStyle = "#eef5fc";
+          ctx.fillRect(x, topY, 2, 3);
+
+          if (Math.abs(dx) % 16 === 0) {
+            ctx.fillStyle = "rgba(58, 76, 102, 0.45)";
+            ctx.fillRect(x, topY + 3, 1, 263 - topY);
+          }
+        }
+
+        // Stepped horizontal louver bands matching the Astana Arena photo silhouette
+        for (let band = 0; band < 9; band++) {
+          const by = 216 + band * 5;
+          const innerSpan = Math.min(124, 34 + band * 11);
+          const bx0 = arenaCx - innerSpan;
+          const bw = innerSpan * 2;
+          ctx.fillStyle = band % 2 === 0 ? "#2b4263" : "#3a567d";
+          ctx.fillRect(bx0, by, bw, 2);
+          if (band >= 2) {
+            ctx.fillStyle = band % 3 === 0 ? "rgba(126, 216, 255, 0.35)" : "rgba(255, 226, 150, 0.25)";
+            ctx.fillRect(bx0 + 6, by + 1, bw - 12, 1);
+          }
+        }
+
+        // Crisp glowing "АСТАНА АРЕНА" sign & curved logo mark
+        ctx.save();
+        ctx.strokeStyle = "#5fc7f5";
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(150, 198);
+        ctx.quadraticCurveTo(162, 193, 174, 198);
+        ctx.stroke();
+
+        ctx.font = "bold 9px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillStyle = "rgba(110, 210, 255, 0.45)";
+        ctx.fillText("АСТАНА АРЕНА", 162, 209);
+        ctx.fillStyle = "#2b8ac4";
+        ctx.fillText("АСТАНА АРЕНА", 162, 208);
+        ctx.restore();
+
+        // Brightly lit glass ground-level Arena entrance concourse (y = 264..282)
+        ctx.fillStyle = "#1d273b";
+        ctx.fillRect(92, 263, 140, 19);
+        const lobbyGrad = ctx.createLinearGradient(0, 265, 0, 282);
+        lobbyGrad.addColorStop(0, "rgba(140, 215, 255, 0.55)");
+        lobbyGrad.addColorStop(1, "rgba(255, 224, 145, 0.72)");
+        ctx.fillStyle = lobbyGrad;
+        ctx.fillRect(98, 266, 128, 15);
+        for (let gx = 104; gx <= 220; gx += 10) {
+          ctx.fillStyle = "#202b40";
+          ctx.fillRect(gx, 265, 2, 16);
+        }
+
+        // 3. Elevated Astana LRT Viaduct & Occasional Passing Train (y = 246..272)
+        [24, 96, 228, 300].forEach((px) => {
+          ctx.fillStyle = "#3c4357";
+          ctx.fillRect(px - 4, 263, 8, 24);
+          ctx.fillStyle = "#566078";
+          ctx.fillRect(px - 8, 260, 16, 4);
+        });
+        ctx.fillStyle = "#485269";
+        ctx.fillRect(0, 257, HD_W, 5);
+        ctx.fillStyle = "#6e7a96";
+        ctx.fillRect(0, 257, HD_W, 2);
+        ctx.fillStyle = "#e1ebf7";
+        ctx.fillRect(0, 256, HD_W, 1);
+
+        const lrtCycle = elapsed % 11.5;
+        if (lrtCycle < 4.5) {
+          const dir = Math.floor(elapsed / 11.5) % 2 === 0 ? 1 : -1;
+          const p = lrtCycle / 4.5;
+          const trainLen = 86;
+          const tx = dir === 1
+            ? Math.round(-trainLen - 14 + p * (HD_W + trainLen + 28))
+            : Math.round(HD_W + 14 - p * (HD_W + trainLen + 28));
+          const ty = 246;
+
+          ctx.fillStyle = "rgba(255, 248, 200, 0.22)";
+          if (dir === 1) {
+            ctx.beginPath();
+            ctx.moveTo(tx + trainLen, ty + 4);
+            ctx.lineTo(tx + trainLen + 26, ty);
+            ctx.lineTo(tx + trainLen + 26, ty + 11);
+            ctx.lineTo(tx + trainLen, ty + 9);
+            ctx.closePath();
+            ctx.fill();
+          } else {
+            ctx.beginPath();
+            ctx.moveTo(tx, ty + 4);
+            ctx.lineTo(tx - 26, ty);
+            ctx.lineTo(tx - 26, ty + 11);
+            ctx.lineTo(tx, ty + 9);
+            ctx.closePath();
+            ctx.fill();
+          }
+
+          [0, 30, 60].forEach((carOff) => {
+            const cx = tx + carOff;
+            ctx.fillStyle = "#eef5fc";
+            ctx.fillRect(cx, ty, 26, 10);
+            ctx.fillStyle = "#3ba9e0";
+            ctx.fillRect(cx, ty + 6, 26, 3);
+            ctx.fillStyle = "#ffe588";
+            for (let wx = 3; wx <= 21; wx += 5) {
+              ctx.fillRect(cx + wx, ty + 2, 3, 3);
+            }
+          });
+          ctx.fillStyle = "#2b3244";
+          ctx.fillRect(tx + 26, ty + 2, 4, 7);
+          ctx.fillRect(tx + 56, ty + 2, 4, 7);
+          ctx.fillStyle = "#fffbe0";
+          ctx.fillRect(dir === 1 ? tx + trainLen - 1 : tx, ty + 4, 2, 3);
+          ctx.fillStyle = "#ff4d5a";
+          ctx.fillRect(dir === 1 ? tx : tx + trainLen - 2, ty + 4, 2, 3);
+        }
+
+        // 4. One-Point Perspective Brick Alley & Flanking Snowbanks (y = 280..576)
+        ctx.fillStyle = "#c9d9ec";
+        ctx.fillRect(0, 280, HD_W, HD_H - 280);
+
+        const brickGrad = ctx.createLinearGradient(0, 280, 0, HD_H);
+        brickGrad.addColorStop(0, "#4c3948");
+        brickGrad.addColorStop(0.45, "#3e2f3d");
+        brickGrad.addColorStop(1, "#2f232f");
+        ctx.fillStyle = brickGrad;
+        ctx.beginPath();
+        ctx.moveTo(162 - alleyHalfW(280), 280);
+        ctx.lineTo(162 + alleyHalfW(280), 280);
+        ctx.lineTo(162 + alleyHalfW(HD_H), HD_H);
+        ctx.lineTo(162 - alleyHalfW(HD_H), HD_H);
+        ctx.closePath();
+        ctx.fill();
+
+        const lobbyGlow = ctx.createRadialGradient(162, 282, 6, 162, 294, 72);
+        lobbyGlow.addColorStop(0, "rgba(255, 218, 140, 0.35)");
+        lobbyGlow.addColorStop(1, "rgba(255, 218, 140, 0)");
+        ctx.fillStyle = lobbyGlow;
+        ctx.fillRect(90, 280, 144, 80);
+
+        ctx.strokeStyle = "rgba(24, 17, 26, 0.32)";
+        ctx.lineWidth = 1;
+        for (let k = -4; k <= 4; k++) {
+          ctx.beginPath();
+          ctx.moveTo(162 + k * 10, 280);
+          ctx.lineTo(162 + k * 42, HD_H);
+          ctx.stroke();
+        }
+        for (let row = 0; row < 14; row++) {
+          const t = row / 14;
+          const py = Math.round(284 + t * t * (HD_H - 284));
+          const hw = alleyHalfW(py);
+          ctx.fillStyle = "rgba(24, 17, 26, 0.25)";
+          ctx.fillRect(Math.round(162 - hw), py, Math.round(hw * 2), 1);
+        }
+
+        ctx.strokeStyle = "#e6effa";
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(162 - alleyHalfW(280), 280);
+        ctx.lineTo(162 - alleyHalfW(460), 460);
+        ctx.moveTo(162 + alleyHalfW(280), 280);
+        ctx.lineTo(162 + alleyHalfW(460), 460);
+        ctx.stroke();
+
+        // 5. Dense Converging Snow-Laden Evergreen Pines Flanking Both Sides
+        const lightColors = ["#ff5c6c", "#ffe066", "#66e0ff", "#6be084"];
+        for (let side = -1; side <= 1; side += 2) {
+          for (let i = 0; i < 8; i++) {
+            const z = i / 7;
+            const treeBaseY = Math.round(284 + z * 168);
+            const edgeX = 162 + side * (alleyHalfW(treeBaseY) + 18 - z * 10);
+            const treeH = Math.round(34 + z * 62);
+            const treeW = Math.round(15 + z * 24);
+
+            ctx.fillStyle = "#3a251d";
+            ctx.fillRect(Math.round(edgeX - 2), treeBaseY - 10, 4, 12);
+
+            for (let tier = 0; tier < 3; tier++) {
+              const ty = treeBaseY - treeH + tier * Math.round(treeH * 0.27);
+              const th = Math.round(treeH * 0.42);
+              const tw = Math.round(treeW * (0.55 + tier * 0.24));
+              ctx.fillStyle = tier % 2 === 0 ? "#173d2e" : "#1f4f3b";
+              ctx.beginPath();
+              ctx.moveTo(edgeX, ty);
+              ctx.lineTo(edgeX - tw, ty + th);
+              ctx.lineTo(edgeX + tw, ty + th);
+              ctx.closePath();
+              ctx.fill();
+
+              ctx.fillStyle = "#d9e6f5";
+              ctx.beginPath();
+              ctx.moveTo(edgeX, ty);
+              ctx.lineTo(edgeX - Math.round(tw * 0.55), ty + Math.round(th * 0.36));
+              ctx.lineTo(edgeX + Math.round(tw * 0.55), ty + Math.round(th * 0.36));
+              ctx.closePath();
+              ctx.fill();
+            }
+
+            if (i >= 1) {
+              for (let li = 0; li < 3; li++) {
+                const blink = ((i + li + Math.floor(elapsed * 2.4)) % 4);
+                ctx.fillStyle = lightColors[blink];
+                const lx = Math.round(edgeX + (li - 1) * (treeW * 0.42));
+                const ly = Math.round(treeBaseY - treeH * (0.3 + li * 0.18));
+                ctx.fillRect(lx, ly, 2, 2);
+              }
+            }
+          }
+        }
+
+        // 6. Wooden Christmas Market Stalls Receding Along Both Sides (3 per side)
+        const stallDepths = [0.14, 0.34, 0.56];
+        stallDepths.forEach((z, si) => {
+          const sy = Math.round(284 + z * 160);
+          const scale = 0.48 + z * 0.65;
+          const sw = Math.round(28 * scale);
+          const sh = Math.round(22 * scale);
+
+          [-1, 1].forEach((side) => {
+            const hw = alleyHalfW(sy);
+            const sx = side === -1
+              ? Math.round(162 - hw - 2)
+              : Math.round(162 + hw - sw + 2);
+
+            ctx.fillStyle = "#593524";
+            ctx.fillRect(sx, sy - sh, sw, sh);
+            ctx.fillStyle = "#ffcb6b";
+            ctx.fillRect(sx + 3, sy - Math.round(sh * 0.68), sw - 6, Math.round(sh * 0.36));
+
+            ctx.fillStyle = "rgba(255, 198, 92, 0.18)";
+            ctx.fillRect(sx - 3, sy - 2, sw + 6, 6);
+
+            const roofH = Math.max(4, Math.round(6 * scale));
+            ctx.fillStyle = "#c93444";
+            ctx.fillRect(sx - 2, sy - sh - roofH, sw + 4, roofH);
+            ctx.fillStyle = "#f2f6fc";
+            for (let rx = 0; rx < sw + 4; rx += 6) {
+              ctx.fillRect(sx - 2 + rx, sy - sh - roofH, 3, roofH);
+            }
+            ctx.fillStyle = "#e8f1fc";
+            ctx.fillRect(sx - 2, sy - sh - roofH - 2, sw + 4, 2);
+
+            const steamPhase = (elapsed * 1.6 + si * 0.8 + (side === 1 ? 0.4 : 0)) % 1;
+            ctx.fillStyle = `rgba(240, 246, 255, ${(0.55 * (1 - steamPhase)).toFixed(2)})`;
+            ctx.fillRect(
+              Math.round(sx + sw * 0.5 + Math.sin(elapsed * 4 + si) * 1.5),
+              Math.round(sy - sh - roofH - 4 - steamPhase * 10),
+              2,
+              2
+            );
+          });
+        });
+
+        // 7. Glowing Centerpiece Christmas Tree on Mid-Right Plaza (x = 226, y = 294..364)
+        const treeX = 226;
+        const treeBase = 364;
+        ctx.fillStyle = "#593724";
+        ctx.fillRect(treeX - 3, treeBase - 10, 6, 10);
+        const cTiers = [
+          [298, 6, 12],
+          [306, 11, 14],
+          [316, 16, 16],
+          [328, 21, 18],
+          [341, 26, 16]
+        ];
+        cTiers.forEach(([ty, hw, th]) => {
+          ctx.fillStyle = "#1d5c3d";
+          ctx.beginPath();
+          ctx.moveTo(treeX, ty);
+          ctx.lineTo(treeX - hw, ty + th);
+          ctx.lineTo(treeX + hw, ty + th);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = "#dce8f7";
+          ctx.fillRect(treeX - hw + 1, ty + th - 2, 4, 2);
+          ctx.fillRect(treeX + hw - 5, ty + th - 2, 4, 2);
+        });
+        const starCol = Math.sin(elapsed * 4.2) > 0 ? "#ffffff" : "#ffe680";
+        ctx.fillStyle = "#f7cc5c";
+        ctx.fillRect(treeX - 4, 293, 8, 3);
+        ctx.fillRect(treeX - 2, 290, 4, 8);
+        ctx.fillStyle = starCol;
+        ctx.fillRect(treeX - 2, 293, 4, 3);
+        [
+          [222, 314, 0], [230, 319, 1], [218, 329, 2],
+          [232, 333, 3], [225, 341, 0], [214, 349, 1], [237, 350, 2]
+        ].forEach(([ox, oy, oi]) => {
+          ctx.fillStyle = lightColors[(oi + Math.floor(elapsed * 2.8)) % 4];
+          ctx.fillRect(ox, oy, 3, 3);
+        });
+
+        // 8. Three Receding Perspective Overhead Fairy-Light Arches & Lampposts
+        [298, 334, 380].forEach((ly, archIdx) => {
+          const hw = alleyHalfW(ly);
+          const lx0 = Math.round(162 - hw + 4);
+          const lx1 = Math.round(162 + hw - 4);
+          const postH = Math.round(24 + archIdx * 10);
+
+          [lx0, lx1].forEach((px) => {
+            ctx.fillStyle = "#1c2233";
+            ctx.fillRect(px - 1, ly - postH, 3, postH);
+            ctx.fillStyle = "rgba(255, 214, 128, 0.24)";
+            ctx.beginPath();
+            ctx.arc(px, ly - postH, 10 + archIdx * 3, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = "#ffea9f";
+            ctx.fillRect(px - 2, ly - postH - 2, 5, 4);
+          });
+
+          const topY = ly - postH;
+          const sag = 8 + archIdx * 4;
+          for (let bx = lx0; bx <= lx1; bx += 4) {
+            const st = (bx - lx0) / Math.max(1, lx1 - lx0);
+            const wy = Math.round(topY + Math.sin(st * Math.PI) * sag);
+            ctx.fillStyle = "rgba(30, 35, 52, 0.7)";
+            ctx.fillRect(bx, wy, 4, 1);
+            if ((bx - lx0) % 12 === 0) {
+              const ci = (Math.floor(bx / 12) + archIdx + Math.floor(elapsed * 2.4)) % 4;
+              ctx.fillStyle = lightColors[ci];
+              ctx.fillRect(bx, wy + 1, 2, 2);
+            }
+          }
+        });
+
+        // 9. Animated Depth-Sorted Festival Crowd on the Alley (y = 286..396)
+        const sortedCrowd = [...festivalCrowd].sort((a, b) => a.z - b.z);
+        for (const p of sortedCrowd) {
+          const py = Math.round(284 + p.z * 165);
+          const hw = alleyHalfW(py) - 8;
+          const px = Math.round(162 + p.u * hw);
+          const sc = 0.55 + p.z * 0.75;
+          const h = Math.round(11 * sc);
+          const w = Math.max(3, Math.round(5 * sc));
+          const bob = Math.abs(Math.sin(elapsed * 6 + p.phase)) > 0.55 ? -1 : 0;
+
+          ctx.fillStyle = "rgba(12, 8, 18, 0.35)";
+          ctx.fillRect(px - Math.floor(w / 2), py, w, 2);
+          ctx.fillStyle = "#1b1826";
+          ctx.fillRect(px - 1, py - Math.max(2, Math.round(h * 0.32)), 2, Math.max(2, Math.round(h * 0.32)));
+          ctx.fillStyle = p.coat;
+          ctx.fillRect(px - Math.floor(w / 2), py - h + 3 + bob, w, Math.max(3, Math.round(h * 0.5)));
+          ctx.fillStyle = "#f2cbb0";
+          ctx.fillRect(px - 1, py - h + bob, 3, 3);
+          ctx.fillStyle = p.hat;
+          ctx.fillRect(px - 2, py - h - 1 + bob, 4, 2);
+
+          if (p.hasLight) {
+            const spark = Math.sin(elapsed * 14 + p.phase) > 0 ? "#ffffff" : "#ffe280";
+            ctx.fillStyle = "rgba(255, 224, 128, 0.25)";
+            ctx.beginPath();
+            ctx.arc(px + p.dir * 3, py - Math.round(h * 0.55) + bob, 5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = spark;
+            ctx.fillRect(px + p.dir * 3, py - Math.round(h * 0.55) + bob, 2, 2);
+          }
+        }
+
+        // 10. Easter Egg: Hades & Persephone standing in front of left market stall #3 (scale = 1)
+        const godsGlowAlpha = 0.16 + 0.12 * (0.5 + 0.5 * Math.sin(elapsed * 3.1));
+        const godsGlow = ctx.createRadialGradient(85, 368, 4, 85, 368, 24);
+        godsGlow.addColorStop(0, `rgba(247, 204, 92, ${godsGlowAlpha.toFixed(2)})`);
+        godsGlow.addColorStop(1, "rgba(247, 204, 92, 0)");
+        ctx.fillStyle = godsGlow;
+        ctx.fillRect(60, 344, 50, 48);
+
+        const toastCycle = elapsed % 3.2;
+        const clink = toastCycle > 2.4 ? -1 : 0;
+        ctx.fillStyle = "rgba(12, 8, 18, 0.36)";
+        ctx.beginPath();
+        ctx.ellipse(85, 376, 18, 3, 0, 0, Math.PI * 2);
+        ctx.fill();
+        drawSpriteScaled(ctx, HADES_CHILL, PAL_HADES, 68, 357 + clink, 1, false);
+        drawSpriteScaled(ctx, PERSEPHONE_CHILL, PAL_PERSEPHONE, 87, 360 - clink, 1, false);
+        if (toastCycle > 2.55 && toastCycle < 2.95) {
+          ctx.fillStyle = "#fff4b8";
+          ctx.fillRect(84, 368, 3, 1);
+          ctx.fillRect(85, 367, 1, 3);
+        }
+
+        // Tiny twinkling clickable glint above Hades & Persephone
+        if (Math.sin(elapsed * 4.2) > -0.25) {
+          ctx.fillStyle = "rgba(255, 240, 175, 0.85)";
+          ctx.fillRect(84, 350, 3, 1);
+          ctx.fillRect(85, 349, 1, 3);
+        }
+
+        // 11. Foreground Cast Standing on the Open Brick Promenade
+        // Eurydice (x = 104, feet at 464)
+        const eurBob = Math.sin(elapsed * 3) > 0.6 ? -2 : 0;
+        drawSpriteScaled(ctx, EURYDICE_WALK[1], PAL_EURYDICE, 104, 412 + eurBob, 2, false);
+
+        // Orpheus waiting on the right (x = 178, feet at 464)
+        drawOrpheusWithLyre(ctx, ORPHEUS_HADES_IDLE, 178, 404, "hades", 2);
+
+        // Easter Egg: Cute 3-headed Cerberus with Santa hat & subtle clickable glow (x = 250)
+        const cerbGlowAlpha = 0.16 + 0.12 * (0.5 + 0.5 * Math.sin(elapsed * 3.1 + 1.5));
+        const cerbGlow = ctx.createRadialGradient(274, 446, 6, 274, 446, 34);
+        cerbGlow.addColorStop(0, `rgba(247, 204, 92, ${cerbGlowAlpha.toFixed(2)})`);
+        cerbGlow.addColorStop(1, "rgba(247, 204, 92, 0)");
+        ctx.fillStyle = cerbGlow;
+        ctx.fillRect(240, 412, 68, 68);
+
+        ctx.fillStyle = "rgba(12, 8, 18, 0.42)";
+        ctx.beginPath();
+        ctx.ellipse(274, 461, 23, 5, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        const happyHop = cerbHappyTimer > 0 ? Math.round(-Math.abs(Math.sin(cerbHappyTimer * 18)) * 4) : 0;
+        const cerbY = 428 + happyHop;
+        drawSpriteScaled(ctx, CERBERUS_SLEEP, PAL_CERB, 250, cerbY, 2, false);
+        const wagSpeed = cerbHappyTimer > 0 ? 22 : 7;
+        const wag = Math.sin(elapsed * wagSpeed) > 0 ? -2 : 0;
+        ctx.fillStyle = "#3c324a";
+        ctx.fillRect(290, cerbY + 24 + wag, 4, 4);
+
+        // Tiny twinkling clickable glint above Cerberus's Santa hat
+        if (Math.sin(elapsed * 4.2 + 1.8) > -0.25) {
+          ctx.fillStyle = "rgba(255, 240, 175, 0.85)";
+          ctx.fillRect(272, cerbY - 8, 5, 1);
+          ctx.fillRect(274, cerbY - 10, 1, 5);
+        }
+
+        const zPhase = (elapsed * 1.4) % 1;
+        ctx.save();
+        ctx.globalAlpha = 1 - zPhase * 0.6;
+        ctx.fillStyle = "#f2c15a";
+        ctx.font = "bold 14px monospace";
+        ctx.textAlign = "center";
+        ctx.fillText("z", 290, Math.round(cerbY - 4 - zPhase * 14));
+        ctx.restore();
+
+        for (const ln of lyreNoteParticles) {
+          const a = Math.max(0, ln.life / ln.maxLife);
+          drawSpriteScaled(
+            ctx,
+            PIXEL_NOTE_TINY,
+            { s: `rgba(247, 204, 92, ${a.toFixed(2)})`, h: `rgba(255, 245, 204, ${a.toFixed(2)})` },
+            ln.x,
+            ln.y,
+            2,
+            false
+          );
+        }
+
+        // 12. Falling Snow Over the Entire Christmas Festival Scene
+        for (const sf of hadesSnow) {
+          ctx.fillStyle = `rgba(235, 243, 255, ${sf.alpha.toFixed(2)})`;
+          ctx.fillRect(Math.round(sf.x), Math.round(sf.y), sf.size, sf.size);
+        }
+      }
+
+      // =========================================================================
+      // HADES ENDING LOCATION 2: LATE-NIGHT COZY K-POP RAMEN CAFE (324x576 Native)
+      // =========================================================================
+      function drawHadesCafe() {
+        const eurBob = Math.round(Math.sin(elapsed * 2.1));
+
+        // 1. Nighttime Cozy Walls: Warm Dimmed Taupe Left + Deep Charcoal Right + Starry Window (floor at y=358)
+        ctx.fillStyle = "#56493e";
+        ctx.fillRect(0, 166, 178, 194);
+        ctx.fillStyle = "#483d34";
+        ctx.fillRect(0, 166, 178, 20);
+
+        // Right dark charcoal accent wall (x=178..278)
+        ctx.fillStyle = "#221f23";
+        ctx.fillRect(178, 166, 100, 194);
+        ctx.fillStyle = "#19171b";
+        ctx.fillRect(178, 166, 5, 194);
+
+        // Far-right tall cafe window looking out at starry winter night (x=278..324, y=166..358)
+        const nightWinGrad = ctx.createLinearGradient(278, 166, 278, 358);
+        nightWinGrad.addColorStop(0, "#080d1c");
+        nightWinGrad.addColorStop(0.65, "#111b34");
+        nightWinGrad.addColorStop(1, "#1a2540");
+        ctx.fillStyle = nightWinGrad;
+        ctx.fillRect(278, 166, 46, 192);
+
+        const winStars = [
+          [290, 190, 0.4], [312, 206, 1.7], [286, 232, 2.9], [316, 248, 0.9], [298, 268, 2.1]
+        ];
+        for (const [sx, sy, ph] of winStars) {
+          const sa = 0.45 + 0.45 * Math.sin(elapsed * 2.2 + ph);
+          ctx.fillStyle = `rgba(232, 242, 255, ${sa.toFixed(2)})`;
+          ctx.fillRect(sx, sy, 1, 1);
+        }
+        ctx.fillStyle = "rgba(255, 198, 104, 0.32)";
+        ctx.beginPath();
+        ctx.arc(294, 326, 5, 0, Math.PI * 2);
+        ctx.arc(316, 336, 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "rgba(255, 236, 178, 0.78)";
+        ctx.fillRect(293, 325, 2, 2);
+        ctx.fillRect(315, 335, 2, 2);
+
+        // Slim dark window frame & mullion bars
+        ctx.fillStyle = "#141315";
+        ctx.fillRect(278, 166, 4, 192);
+        ctx.fillRect(278, 266, 46, 4);
+        ctx.fillRect(307, 166, 3, 192);
+
+        // 2. Low Dark Charcoal Ceiling (y=0..172) & Glowing Warm Pendant Lamps
+        ctx.fillStyle = "#181517";
+        ctx.fillRect(0, 0, HD_W, 172);
+        ctx.fillStyle = "#121012";
+        ctx.fillRect(0, 158, HD_W, 14);
+        ctx.strokeStyle = "#0b0a0b";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(0, 118);
+        ctx.quadraticCurveTo(148, 142, 324, 108);
+        ctx.stroke();
+
+        const drawGoldPendant = (cx, bulbY) => {
+          ctx.fillStyle = "#0d0c0c";
+          ctx.fillRect(cx, 0, 2, bulbY - 14);
+          const coneGrad = ctx.createLinearGradient(cx, bulbY, cx, bulbY + 210);
+          coneGrad.addColorStop(0, "rgba(255, 214, 128, 0.24)");
+          coneGrad.addColorStop(1, "rgba(255, 190, 96, 0)");
+          ctx.fillStyle = coneGrad;
+          ctx.beginPath();
+          ctx.moveTo(cx - 14, bulbY + 8);
+          ctx.lineTo(cx + 14, bulbY + 8);
+          ctx.lineTo(cx + 88, bulbY + 210);
+          ctx.lineTo(cx - 88, bulbY + 210);
+          ctx.closePath();
+          ctx.fill();
+
+          const lGlow = ctx.createRadialGradient(cx, bulbY, 4, cx, bulbY + 18, 72);
+          lGlow.addColorStop(0, "rgba(255, 224, 145, 0.56)");
+          lGlow.addColorStop(0.45, "rgba(255, 198, 102, 0.18)");
+          lGlow.addColorStop(1, "rgba(255, 198, 102, 0)");
+          ctx.fillStyle = lGlow;
+          ctx.beginPath();
+          ctx.arc(cx, bulbY + 10, 72, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.strokeStyle = "#e8c86f";
+          ctx.lineWidth = 1.5;
+          for (let r = -2; r <= 2; r++) {
+            ctx.beginPath();
+            ctx.ellipse(cx, bulbY + r * 3.5, 16 - Math.abs(r) * 2.5, 4.5, 0, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+          ctx.fillStyle = "#fff9df";
+          ctx.fillRect(cx - 3, bulbY - 3, 6, 6);
+        };
+        drawGoldPendant(92, 186);
+        drawGoldPendant(236, 176);
+
+        // 3. Left Wall: Glowing Steaming Ramen Neon, Book Shelf & Ficus Edge
+        ctx.fillStyle = "#8a7d6f";
+        ctx.fillRect(72, 172, 2, 50);
+
+        const rGlow = ctx.createRadialGradient(64, 222, 4, 64, 222, 42);
+        rGlow.addColorStop(0, "rgba(120, 232, 255, 0.45)");
+        rGlow.addColorStop(0.6, "rgba(255, 92, 72, 0.14)");
+        rGlow.addColorStop(1, "rgba(120, 232, 255, 0)");
+        ctx.fillStyle = rGlow;
+        ctx.beginPath();
+        ctx.arc(64, 222, 42, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#88f0ff";
+        ctx.fillRect(50, 226, 28, 4);
+        ctx.fillRect(53, 230, 22, 4);
+        ctx.fillRect(58, 234, 12, 2);
+        ctx.fillStyle = "#ff4d38";
+        ctx.fillRect(52, 221, 24, 5);
+        ctx.fillStyle = "#fff5e4";
+        ctx.fillRect(67, 214, 11, 2);
+        const steamShift = Math.round(Math.sin(elapsed * 3.2));
+        ctx.fillStyle = "rgba(248, 253, 255, 0.92)";
+        ctx.fillRect(56 + steamShift, 209, 2, 7);
+        ctx.fillRect(63 - steamShift, 207, 2, 8);
+        ctx.fillRect(70 + steamShift, 210, 2, 6);
+
+        // Compact wooden shelf (x=28..96, y=262)
+        ctx.fillStyle = "#5c3f26";
+        ctx.fillRect(28, 272, 68, 5);
+        ctx.fillStyle = "#3f2b19";
+        ctx.fillRect(36, 277, 4, 5);
+        ctx.fillRect(84, 277, 4, 5);
+        const bookCols = ["#b84646", "#3d6a94", "#c4983a", "#458756", "#cfc6b8"];
+        for (let b = 0; b < 5; b++) {
+          ctx.fillStyle = bookCols[b];
+          ctx.fillRect(36 + b * 7, 254 + (b % 2) * 2, 5, 18 - (b % 2) * 2);
+        }
+        ctx.fillStyle = "#94563d";
+        ctx.fillRect(78, 264, 10, 8);
+        ctx.fillStyle = "#35612f";
+        ctx.fillRect(77, 259, 12, 5);
+        ctx.fillStyle = "#4d8242";
+        ctx.fillRect(80, 256, 6, 4);
+
+        // Dark-green ficus foliage along far left edge
+        ctx.fillStyle = "#1d381b";
+        ctx.beginPath();
+        ctx.arc(8, 250, 22, 0, Math.PI * 2);
+        ctx.arc(14, 282, 18, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#2d5228";
+        ctx.beginPath();
+        ctx.arc(14, 246, 14, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 4. Right Charcoal Accent Wall: Glowing K-Pop Neon Badges
+        ctx.fillStyle = "#f26b96";
+        ctx.fillRect(220, 198, 12, 9);
+        ctx.fillStyle = "#221f23";
+        ctx.fillRect(223, 201, 4, 3);
+
+        const heartPulse = 0.78 + 0.22 * Math.sin(elapsed * 2.5);
+        const hGlow = ctx.createRadialGradient(226, 246, 3, 226, 246, 44);
+        hGlow.addColorStop(0, `rgba(255, 196, 88, ${(0.52 * heartPulse).toFixed(2)})`);
+        hGlow.addColorStop(1, "rgba(255, 196, 88, 0)");
+        ctx.fillStyle = hGlow;
+        ctx.beginPath();
+        ctx.arc(226, 246, 44, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#ffad38";
+        ctx.fillRect(219, 244, 14, 18);
+        ctx.fillStyle = "#fff5d9";
+        ctx.fillRect(221, 240, 4, 8);
+        ctx.fillRect(225, 238, 4, 9);
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(222, 228, 3, 3);
+        ctx.fillRect(226, 228, 3, 3);
+        ctx.fillRect(223, 231, 5, 2);
+        ctx.fillRect(225, 233, 1, 1);
+
+        const bpGlow = ctx.createRadialGradient(226, 291, 2, 226, 291, 26);
+        bpGlow.addColorStop(0, "rgba(242, 107, 150, 0.28)");
+        bpGlow.addColorStop(1, "rgba(242, 107, 150, 0)");
+        ctx.fillStyle = bpGlow;
+        ctx.fillRect(200, 270, 52, 42);
+
+        ctx.fillStyle = "#eb628e";
+        ctx.fillRect(211, 286, 30, 10);
+        ctx.fillStyle = "#1f1a1d";
+        ctx.fillRect(213, 288, 26, 6);
+        ctx.fillStyle = "#f58db0";
+        for (let bx = 215; bx < 238; bx += 4) {
+          ctx.fillRect(bx, 290, 2, 2);
+        }
+
+        // 5. Warm Darkened Oak Floor & Pendant Light Pools (y=358..576)
+        ctx.fillStyle = "#3b2c20";
+        ctx.fillRect(0, 358, HD_W, HD_H - 358);
+        ctx.fillStyle = "#2b1f16";
+        ctx.fillRect(0, 358, HD_W, 3);
+
+        const floorPool1 = ctx.createRadialGradient(162, 456, 20, 162, 456, 165);
+        floorPool1.addColorStop(0, "rgba(255, 198, 108, 0.22)");
+        floorPool1.addColorStop(1, "rgba(255, 198, 108, 0)");
+        ctx.fillStyle = floorPool1;
+        ctx.fillRect(0, 358, HD_W, HD_H - 358);
+
+        ctx.strokeStyle = "rgba(24, 16, 10, 0.35)";
+        ctx.lineWidth = 1;
+        for (let py = 376; py < HD_H; py += 20) {
+          ctx.beginPath();
+          ctx.moveTo(0, py);
+          ctx.lineTo(HD_W, py);
+          ctx.stroke();
+        }
+
+        // Soft floating warm lamp dust motes
+        for (const cm of cafeMotes) {
+          const ma = 0.22 + 0.14 * Math.sin(elapsed * 2 + cm.phase);
+          ctx.fillStyle = `rgba(255, 232, 178, ${ma.toFixed(2)})`;
+          ctx.fillRect(Math.round(cm.x), Math.round(cm.y), 2, 2);
+        }
+
+        // 6. Easter Egg 1: Hades & Persephone Seated at Separate Back-Left Cafe Table
+        const godsGlowAlpha = 0.16 + 0.12 * (0.5 + 0.5 * Math.sin(elapsed * 3.1));
+        const godsGlow = ctx.createRadialGradient(47, 336, 4, 47, 336, 32);
+        godsGlow.addColorStop(0, `rgba(247, 204, 92, ${godsGlowAlpha.toFixed(2)})`);
+        godsGlow.addColorStop(1, "rgba(247, 204, 92, 0)");
+        ctx.fillStyle = godsGlow;
+        ctx.fillRect(14, 304, 66, 66);
+
+        // Floor shadow under back-left booth & table
+        ctx.fillStyle = "rgba(18, 12, 8, 0.42)";
+        ctx.beginPath();
+        ctx.ellipse(48, 369, 31, 4, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Separate dark plum back booth bench
+        ctx.fillStyle = "#4d3254";
+        ctx.fillRect(18, 314, 60, 28);
+        ctx.fillStyle = "#6c4875";
+        ctx.fillRect(20, 314, 56, 3);
+
+        const toastCycle = elapsed % 3.2;
+        const clink = toastCycle > 2.4 ? -1 : 0;
+        drawSpriteScaled(ctx, HADES_CHILL, PAL_HADES, 28, 314 + clink, 1, false);
+        drawSpriteScaled(ctx, PERSEPHONE_CHILL, PAL_PERSEPHONE, 46, 317 - clink, 1, false);
+        if (toastCycle > 2.55 && toastCycle < 2.95) {
+          ctx.fillStyle = "#fff4b8";
+          ctx.fillRect(43, 325, 3, 1);
+          ctx.fillRect(44, 324, 1, 3);
+        }
+
+        // Separate oak table directly over their seated laps with grounded steel legs onto y=368
+        ctx.fillStyle = "#191718";
+        ctx.fillRect(24, 335, 3, 33);
+        ctx.fillRect(68, 335, 3, 33);
+        ctx.fillRect(27, 358, 41, 2);
+        ctx.fillStyle = "#9b6d41";
+        ctx.fillRect(16, 326, 64, 9);
+        ctx.fillStyle = "#ba8958";
+        ctx.fillRect(16, 324, 64, 4);
+        // Tiny wine glasses & warm mini table candle
+        ctx.fillStyle = "#e6eef5";
+        ctx.fillRect(30, 320, 4, 5);
+        ctx.fillRect(58, 320, 4, 5);
+        ctx.fillStyle = "#ffd878";
+        ctx.fillRect(44, 320, 4, 4);
+
+        if (Math.sin(elapsed * 4.2) > -0.25) {
+          ctx.fillStyle = "rgba(255, 240, 175, 0.85)";
+          ctx.fillRect(43, 307, 5, 1);
+          ctx.fillRect(45, 305, 1, 5);
+        }
+
+        // 7. Easter Egg 2: Cerberus Sitting Solidly on the Oak Floor + Baby Odysseus
+        const cerbGlowAlpha = 0.16 + 0.12 * (0.5 + 0.5 * Math.sin(elapsed * 3.1 + 1.5));
+        const cerbGlow = ctx.createRadialGradient(280, 434, 6, 280, 434, 38);
+        cerbGlow.addColorStop(0, `rgba(247, 204, 92, ${cerbGlowAlpha.toFixed(2)})`);
+        cerbGlow.addColorStop(1, "rgba(247, 204, 92, 0)");
+        ctx.fillStyle = cerbGlow;
+        ctx.fillRect(242, 396, 76, 76);
+
+        // Ground contact shadow on oak floorboards (paws land squarely at y=450)
+        ctx.fillStyle = "rgba(18, 12, 8, 0.48)";
+        ctx.beginPath();
+        ctx.ellipse(280, 449, 23, 5, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        const happyHop = cerbHappyTimer > 0 ? Math.round(-Math.abs(Math.sin(cerbHappyTimer * 18)) * 4) : 0;
+        const cerbY = 416 + happyHop;
+        drawSpriteScaled(ctx, CERBERUS_SLEEP, PAL_CERB, 256, cerbY, 2, false);
+        const wagSpeed = cerbHappyTimer > 0 ? 22 : 7;
+        const wag = Math.sin(elapsed * wagSpeed) > 0 ? -2 : 0;
+        ctx.fillStyle = "#3c324a";
+        ctx.fillRect(296, cerbY + 24 + wag, 4, 4);
+
+        // Cute tiny baby Odysseus grounded right beside Cerberus on the oak floor
+        const odHop = Math.abs(Math.sin(elapsed * 6.5)) > 0.55 ? -2 : 0;
+        const odX = 238;
+        const odY = 431 + odHop;
+        ctx.fillStyle = "rgba(18, 12, 8, 0.42)";
+        ctx.beginPath();
+        ctx.ellipse(odX + 5, 449, 7, 2.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#31496b";
+        ctx.fillRect(odX + 1, odY + 9, 8, 9);
+        ctx.fillStyle = "#f2c6a6";
+        ctx.fillRect(odX + 2, odY + 4, 6, 5);
+        ctx.fillStyle = "#d99f45";
+        ctx.fillRect(odX + 1, odY + 1, 8, 4);
+        ctx.fillStyle = "#d94b4b";
+        ctx.fillRect(odX + 3, odY - 2, 4, 3);
+        const swSwing = Math.sin(elapsed * 9) > 0 ? -2 : 0;
+        ctx.fillStyle = "#a87948";
+        ctx.fillRect(odX + 9, odY + 7 + swSwing, 7, 2);
+        ctx.fillRect(odX + 10, odY + 5 + swSwing, 2, 6);
+
+        if (Math.sin(elapsed * 4.2 + 1.8) > -0.25) {
+          ctx.fillStyle = "rgba(255, 240, 175, 0.85)";
+          ctx.fillRect(278, cerbY - 8, 5, 1);
+          ctx.fillRect(280, cerbY - 10, 1, 5);
+        }
+
+        const zPhase = (elapsed * 1.4) % 1;
+        ctx.save();
+        ctx.globalAlpha = 1 - zPhase * 0.6;
+        ctx.fillStyle = "#f2c15a";
+        ctx.font = "bold 12px monospace";
+        ctx.textAlign = "center";
+        ctx.fillText("z", 296, Math.round(cerbY - 2 - zPhase * 12));
+        ctx.restore();
+
+        // 8. Plush Purple Velvet Booth Bench Behind Eurydice & Orpheus (x=70..230, y=386..458)
+        ctx.fillStyle = "#2b1b30";
+        ctx.fillRect(70, 386, 160, 72);
+        ctx.fillStyle = "#5c3c64";
+        ctx.fillRect(72, 388, 156, 42);
+        ctx.fillStyle = "#855e8f";
+        ctx.fillRect(74, 388, 152, 4);
+        ctx.fillStyle = "#482e50";
+        ctx.fillRect(114, 392, 2, 34);
+        ctx.fillRect(150, 392, 2, 34);
+        ctx.fillRect(186, 392, 2, 34);
+        ctx.fillStyle = "#4d3254";
+        ctx.fillRect(68, 428, 164, 26);
+
+        // 9. Eurydice & Orpheus Seated Side-by-Side on the Velvet Booth
+        drawSpriteScaled(ctx, EURYDICE_WALK[1], PAL_EURYDICE, 104, 412 + eurBob, 2, false);
+        drawOrpheusWithLyre(ctx, ORPHEUS_HADES_IDLE, 178, 404, "hades", 2);
+
+        // Rising Golden Notes from Orpheus's Lyre
+        for (const ln of lyreNoteParticles) {
+          const a = Math.max(0, Math.min(1, ln.life / ln.maxLife));
+          drawSpriteScaled(
+            ctx,
+            PIXEL_NOTE_TINY,
+            { s: `rgba(247, 204, 92, ${a.toFixed(2)})`, h: `rgba(255, 245, 204, ${a.toFixed(2)})` },
+            ln.x,
+            ln.y,
+            2,
+            false
+          );
+        }
+
+        // 10. Foreground Wooden Cafe Table Directly in Front of Them (Seated at Table, ending at x=234)
+        ctx.fillStyle = "#161517";
+        ctx.fillRect(76, 488, 6, 88);
+        ctx.fillRect(218, 488, 6, 88);
+        ctx.fillRect(82, 540, 136, 4);
+        ctx.fillStyle = "rgba(14, 10, 8, 0.42)";
+        ctx.fillRect(62, 488, 172, 7);
+
+        ctx.fillStyle = "#8a5f37";
+        ctx.fillRect(62, 480, 172, 8);
+        ctx.fillStyle = "#1c191a";
+        ctx.fillRect(62, 439, 172, 2);
+        const topGrad = ctx.createLinearGradient(0, 440, 0, 480);
+        topGrad.addColorStop(0, "#b88958");
+        topGrad.addColorStop(0.55, "#c99a67");
+        topGrad.addColorStop(1, "#9c6f43");
+        ctx.fillStyle = topGrad;
+        ctx.fillRect(62, 440, 172, 40);
+
+        const tblGlow = ctx.createRadialGradient(156, 456, 3, 156, 456, 42);
+        tblGlow.addColorStop(0, "rgba(255, 214, 118, 0.34)");
+        tblGlow.addColorStop(1, "rgba(255, 214, 118, 0)");
+        ctx.fillStyle = tblGlow;
+        ctx.beginPath();
+        ctx.arc(156, 456, 42, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#262326";
+        ctx.fillRect(154, 456, 4, 6);
+        ctx.fillStyle = "#ffdf85";
+        ctx.fillRect(152, 448, 8, 8);
+        ctx.fillStyle = "#fff8dc";
+        ctx.fillRect(154, 450, 4, 4);
+
+        const drawTableRamen = (bx, by) => {
+          ctx.fillStyle = "rgba(28, 18, 10, 0.35)";
+          ctx.beginPath();
+          ctx.ellipse(bx, by + 8, 15, 5, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#262328";
+          ctx.beginPath();
+          ctx.ellipse(bx, by + 4, 14, 6, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#f2ece1";
+          ctx.beginPath();
+          ctx.ellipse(bx, by, 14, 5, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#d95b38";
+          ctx.beginPath();
+          ctx.ellipse(bx, by, 11, 4, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#f2d680";
+          ctx.fillRect(bx - 5, by - 1, 7, 2);
+          ctx.fillStyle = "#7a5330";
+          ctx.fillRect(bx + 3, by - 3, 13, 2);
+          const st = Math.round(Math.sin(elapsed * 2.8 + bx * 0.1) * 1.5);
+          ctx.fillStyle = "rgba(255, 248, 232, 0.45)";
+          ctx.fillRect(bx - 4 + st, by - 10, 2, 5);
+          ctx.fillRect(bx + 2 - st, by - 11, 2, 6);
+        };
+        drawTableRamen(114, 458);
+        drawTableRamen(196, 458);
+
+        ctx.fillStyle = "#ebe3d5";
+        ctx.fillRect(78, 448, 9, 9);
+        ctx.fillStyle = "#7a4d30";
+        ctx.fillRect(80, 449, 5, 3);
+        ctx.fillStyle = "#d68d6f";
+        ctx.fillRect(216, 449, 9, 9);
+        ctx.fillStyle = "#7a4d30";
+        ctx.fillRect(218, 450, 5, 3);
+      }
+
+      // =========================================================================
+      // HADES ENDING LOCATION 3: CHRISTMAS NIGHT NU ATRIUM (324x576 Native)
+      // =========================================================================
+      function drawHadesUniAtrium() {
+        const eurBob = Math.round(Math.sin(elapsed * 2.1));
+        const vx = 162;
+
+        // 1. Night Sky & Vaulted White Steel Truss Skylight (y=0..204)
+        const skyGrad = ctx.createLinearGradient(0, 0, 0, 210);
+        skyGrad.addColorStop(0, "#090f1d");
+        skyGrad.addColorStop(1, "#131d32");
+        ctx.fillStyle = skyGrad;
+        ctx.fillRect(0, 0, HD_W, 212);
+
+        const skyStars = [
+          [56, 22, 0.5], [108, 16, 1.4], [164, 24, 2.3], [218, 14, 0.9], [268, 28, 1.9], [140, 56, 1.2], [192, 62, 2.6]
+        ];
+        for (const [sx, sy, ph] of skyStars) {
+          const sa = 0.4 + 0.45 * Math.sin(elapsed * 2.1 + ph);
+          ctx.fillStyle = `rgba(232, 242, 255, ${sa.toFixed(2)})`;
+          ctx.fillRect(sx, sy, 2, 2);
+        }
+
+        // Soft ambient skylight interior glow
+        const roofGlow = ctx.createRadialGradient(vx, 96, 10, vx, 96, 148);
+        roofGlow.addColorStop(0, "rgba(255, 224, 158, 0.16)");
+        roofGlow.addColorStop(1, "rgba(255, 224, 158, 0)");
+        ctx.fillStyle = roofGlow;
+        ctx.fillRect(10, 0, 304, 210);
+
+        // 6 converging longitudinal roof purlins
+        ctx.strokeStyle = "rgba(182, 198, 220, 0.45)";
+        ctx.lineWidth = 1;
+        for (const px of [-128, -74, -24, 24, 74, 128]) {
+          ctx.beginPath();
+          ctx.moveTo(vx + px, 0);
+          ctx.lineTo(vx + Math.round(px * 0.24), 192);
+          ctx.stroke();
+        }
+
+        // 6 clean white-silver horizontal vaulted truss beams receding smoothly
+        for (let r = 0; r < 6; r++) {
+          const t = r / 5;
+          const ry = 18 + Math.pow(t, 1.32) * 156;
+          const halfW = 162 * (1 - t * 0.68);
+          ctx.strokeStyle = r < 3 ? "#d2dae6" : "#8b97a8";
+          ctx.lineWidth = r < 2 ? 3 : 2;
+          ctx.beginPath();
+          ctx.moveTo(vx - halfW, ry);
+          ctx.lineTo(vx + halfW, ry);
+          ctx.stroke();
+        }
+
+        // 2. Full-Width Smooth Night Atrium Ground Base FIRST (eliminates dark gaps under blocks!)
+        const plazaBase = ctx.createLinearGradient(0, 260, 0, 444);
+        plazaBase.addColorStop(0, "#2b3344");
+        plazaBase.addColorStop(1, "#384256");
+        ctx.fillStyle = plazaBase;
+        ctx.fillRect(0, 260, HD_W, 186);
+
+        // Glossy pale marble side walkways (x=0..88 & x=236..324)
+        const walkGrad = ctx.createLinearGradient(0, 316, 0, 442);
+        walkGrad.addColorStop(0, "#4a556a");
+        walkGrad.addColorStop(1, "#5d6a82");
+        ctx.fillStyle = walkGrad;
+        ctx.fillRect(0, 316, 88, 126);
+        ctx.fillRect(236, 316, 88, 126);
+
+        // Subtle dark evergreen garden bed across center-mid atrium
+        ctx.fillStyle = "#182920";
+        ctx.fillRect(88, 326, 148, 108);
+        ctx.fillStyle = "#22392c";
+        ctx.fillRect(94, 344, 136, 74);
+
+        // 3. Center Back Wall: Glowing Kazakhstan Flag & Illuminated Atrium Glass Entrance
+        ctx.fillStyle = "#162030";
+        ctx.fillRect(104, 186, 116, 102);
+
+        // Kazakhstan Flag centered high on back wall (x=132..192, y=192..224)
+        ctx.fillStyle = "#1c9bb8";
+        ctx.fillRect(132, 192, 60, 32);
+        ctx.fillStyle = "#f0c44d";
+        ctx.fillRect(134, 194, 3, 28); // left ornamental band
+        ctx.beginPath();
+        ctx.arc(163, 206, 5, 0, Math.PI * 2); // golden sun
+        ctx.fill();
+        ctx.fillRect(155, 213, 16, 2); // eagle wings beneath sun
+
+        // Illuminated back glass atrium entrance (x=114..210, y=228..288)
+        ctx.fillStyle = "#234945";
+        ctx.fillRect(114, 228, 96, 60);
+        ctx.fillStyle = "rgba(255, 224, 146, 0.35)";
+        ctx.fillRect(118, 232, 88, 22);
+        ctx.fillRect(118, 260, 88, 20);
+        ctx.fillStyle = "#8a99a8";
+        for (const mx of [114, 138, 162, 186, 208]) {
+          ctx.fillRect(mx, 228, 2, 60);
+        }
+        ctx.fillRect(114, 256, 96, 2);
+
+        // 4. Symmetrical Stepped Campus Wings Draped in Golden Fairy-Light Curtains (flat flush bases!)
+        const drawFestiveWing = (side, xOuter, xInner, topY, botY, winY1, winY2, fairyH) => {
+          const left = Math.min(xOuter, xInner);
+          const width = Math.abs(xInner - xOuter);
+
+          // Main warm stone facade block sitting flush on botY
+          ctx.fillStyle = side === -1 ? "#4e5361" : "#585d6c";
+          ctx.beginPath();
+          ctx.moveTo(xOuter, topY);
+          ctx.lineTo(xInner, topY + 20);
+          ctx.lineTo(xInner, botY);
+          ctx.lineTo(xOuter, botY);
+          ctx.closePath();
+          ctx.fill();
+
+          // Illuminated emerald-teal night windows below the fairy-light curtain
+          for (const wt of [winY1, winY2]) {
+            ctx.fillStyle = "#294f4a";
+            ctx.beginPath();
+            ctx.moveTo(xOuter + (side === -1 ? 3 : -3), wt);
+            ctx.lineTo(xInner - (side === -1 ? 3 : -3), wt + 8);
+            ctx.lineTo(xInner - (side === -1 ? 3 : -3), wt + 28);
+            ctx.lineTo(xOuter + (side === -1 ? 3 : -3), wt + 20);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.fillStyle = "rgba(255, 224, 146, 0.34)";
+            ctx.fillRect(left + 5, wt + 6, Math.max(4, width - 10), 12);
+          }
+
+          // Golden Waterfall Fairy-Light Curtain draped cleanly across top parapet
+          const fGlow = ctx.createRadialGradient(left + width / 2, topY + fairyH * 0.5, 4, left + width / 2, topY + fairyH * 0.6, width * 0.95);
+          fGlow.addColorStop(0, "rgba(255, 214, 118, 0.30)");
+          fGlow.addColorStop(1, "rgba(255, 214, 118, 0)");
+          ctx.fillStyle = fGlow;
+          ctx.fillRect(left - 6, topY - 4, width + 12, fairyH + 22);
+
+          for (let fx = left + 3; fx <= left + width - 3; fx += 4) {
+            const slopeT = side === -1 ? (fx - xOuter) / (xInner - xOuter) : (xOuter - fx) / (xOuter - xInner);
+            const startY = Math.round(topY + slopeT * 20);
+            ctx.fillStyle = "rgba(255, 226, 132, 0.42)";
+            ctx.fillRect(fx, startY, 1, fairyH);
+            for (let dy = 2; dy < fairyH; dy += 5) {
+              const tw = Math.sin(elapsed * 4.4 + fx * 0.7 + dy) > -0.25;
+              if (tw) {
+                ctx.fillStyle = ((fx + dy) % 8 === 0) ? "#fff7d6" : "#ffe588";
+                ctx.fillRect(fx, startY + dy, 2, 2);
+              }
+            }
+          }
+
+          // Smooth subtle horizontal contact shadow flush along flat wing bottom
+          ctx.fillStyle = "rgba(10, 14, 24, 0.28)";
+          ctx.fillRect(left, botY, width, 3);
+        };
+
+        drawFestiveWing(-1, 0, 46, 166, 372, 216, 286, 38);
+        drawFestiveWing(1, 324, 278, 166, 372, 216, 286, 38);
+
+        drawFestiveWing(-1, 46, 98, 200, 336, 244, 294, 28);
+        drawFestiveWing(1, 278, 226, 200, 336, 244, 294, 28);
+
+        // Warm glowing side walkway bollard lamps
+        for (const [lx, ly] of [[24, 344], [62, 322], [262, 322], [300, 344]]) {
+          ctx.fillStyle = "rgba(255, 216, 128, 0.28)";
+          ctx.beginPath();
+          ctx.arc(lx + 1, ly, 10, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#262a34";
+          ctx.fillRect(lx, ly + 3, 2, 16);
+          ctx.fillStyle = "#ffe69e";
+          ctx.fillRect(lx - 1, ly, 4, 4);
+        }
+
+        // 5. Three Receding Pairs of Cosmic Hanging NU Banners (y=14..206)
+        const bannerSpecs = [
+          { xL: 16, xR: 282, y: 14, w: 26, h: 108, bg: "#182952", glow: "rgba(116, 182, 255, 0.32)", label: true },
+          { xL: 44, xR: 260, y: 40, w: 20, h: 88,  bg: "#7a1c31", glow: "rgba(255, 118, 142, 0.30)", label: true },
+          { xL: 66, xR: 242, y: 66, w: 16, h: 70,  bg: "#342c6e", glow: "rgba(166, 148, 255, 0.26)", label: false }
+        ];
+        for (const bs of bannerSpecs) {
+          for (const bx of [bs.xL, bs.xR]) {
+            ctx.fillStyle = bs.bg;
+            ctx.fillRect(bx, bs.y, bs.w, bs.h);
+            ctx.fillStyle = bs.glow;
+            ctx.beginPath();
+            ctx.arc(bx + bs.w / 2, bs.y + Math.round(bs.h * 0.42), Math.round(bs.w * 0.42), 0, Math.PI * 2);
+            ctx.fill();
+            if (bs.label) {
+              ctx.save();
+              ctx.fillStyle = "#eef4fa";
+              ctx.font = `bold ${bs.w > 22 ? 9 : 7}px Georgia, serif`;
+              ctx.textAlign = "center";
+              ctx.fillText("NU", bx + bs.w / 2, bs.y + bs.h - 8);
+              ctx.restore();
+            } else {
+              ctx.fillStyle = "#eef4fa";
+              ctx.fillRect(bx + Math.floor(bs.w / 2) - 2, bs.y + bs.h - 10, 4, 4);
+            }
+          }
+        }
+
+        // 6. Towering Center Christmas Tree (cx=162, baseY=338, top=226)
+        const treeGlow = ctx.createRadialGradient(vx, 286, 8, vx, 286, 56);
+        treeGlow.addColorStop(0, "rgba(255, 214, 112, 0.34)");
+        treeGlow.addColorStop(1, "rgba(255, 214, 112, 0)");
+        ctx.fillStyle = treeGlow;
+        ctx.fillRect(106, 224, 112, 126);
+
+        ctx.fillStyle = "#3a281c";
+        ctx.fillRect(vx - 3, 328, 6, 10);
+        const nuTiers = [
+          [308, 330, 26, "#163821", "#225231"],
+          [290, 312, 22, "#194227", "#275e38"],
+          [272, 294, 18, "#1e4d2e", "#2d6b41"],
+          [254, 276, 13, "#245836", "#34784a"],
+          [232, 257, 8,  "#2a653d", "#3c8553"]
+        ];
+        for (const [topY, botY, hw, colD, colL] of nuTiers) {
+          ctx.fillStyle = colD;
+          ctx.beginPath();
+          ctx.moveTo(vx, topY);
+          ctx.lineTo(vx + hw, botY);
+          ctx.lineTo(vx - hw, botY);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = colL;
+          ctx.beginPath();
+          ctx.moveTo(vx, topY);
+          ctx.lineTo(vx + Math.round(hw * 0.6), botY - 2);
+          ctx.lineTo(vx - Math.round(hw * 0.2), botY - 2);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        // Twinkling golden & crimson fairy lights on center tree
+        const treeLights = [
+          [-2, 246, "#ffd966"], [3, 252, "#f05454"], [-6, 262, "#ffd966"], [6, 266, "#fff5cc"],
+          [-1, 272, "#f05454"], [-10, 282, "#ffd966"], [9, 284, "#ffd966"], [-4, 289, "#fff5cc"],
+          [-14, 300, "#f05454"], [2, 298, "#ffd966"], [13, 303, "#fff5cc"], [-8, 307, "#ffd966"],
+          [-18, 320, "#ffd966"], [-5, 318, "#f05454"], [7, 321, "#fff5cc"], [17, 323, "#ffd966"]
+        ];
+        treeLights.forEach(([ox, oy, col], idx) => {
+          const on = Math.sin(elapsed * 4.6 + idx * 1.1) > -0.25;
+          ctx.fillStyle = on ? col : "#43644d";
+          ctx.fillRect(vx + ox, oy, 2, 2);
+        });
+
+        // Bright glowing golden/white star orb near upper crown (just like photo)
+        const crownGlow = ctx.createRadialGradient(vx, 250, 2, vx, 250, 14);
+        crownGlow.addColorStop(0, "rgba(255, 250, 214, 0.92)");
+        crownGlow.addColorStop(1, "rgba(255, 224, 128, 0)");
+        ctx.fillStyle = crownGlow;
+        ctx.beginPath();
+        ctx.arc(vx, 250, 14, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#fffbe0";
+        ctx.beginPath();
+        ctx.arc(vx, 250, 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#ffe078";
+        ctx.fillRect(vx - 1, 226, 3, 5);
+        ctx.fillRect(vx - 2, 228, 5, 2);
+
+        // 7. Two Lush Indoor Palms Flanking the Centerpiece (grounded at baseY=408)
+        const drawAtriumPalm = (px, baseY) => {
+          ctx.fillStyle = "rgba(10, 16, 12, 0.45)";
+          ctx.beginPath();
+          ctx.ellipse(px, baseY + 1, 8, 3, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#5c422f";
+          ctx.fillRect(px - 2, baseY - 38, 4, 38);
+          ctx.fillStyle = "#26522b";
+          for (const [dx, dy] of [[-18, -36], [16, -36], [-14, -48], [12, -48], [-6, -54], [6, -54]]) {
+            ctx.beginPath();
+            ctx.ellipse(px + dx, baseY + dy, 10, 4, dx * 0.04, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.fillStyle = "#3a703e";
+          for (const [dx, dy] of [[-12, -42], [10, -42], [0, -52]]) {
+            ctx.beginPath();
+            ctx.ellipse(px + dx, baseY + dy, 8, 3, 0, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        };
+        drawAtriumPalm(114, 408);
+        drawAtriumPalm(210, 408);
+
+        // 8. Iconic White "I ♥ NU" Sculpture Dead Center (baseY=398)
+        const scGlow = ctx.createRadialGradient(vx, 382, 8, vx, 382, 46);
+        scGlow.addColorStop(0, "rgba(232, 244, 255, 0.25)");
+        scGlow.addColorStop(1, "rgba(232, 244, 255, 0)");
+        ctx.fillStyle = scGlow;
+        ctx.fillRect(114, 344, 96, 68);
+
+        ctx.fillStyle = "rgba(12, 16, 24, 0.45)";
+        ctx.fillRect(130, 398, 64, 4);
+        ctx.fillStyle = "#d4dce6";
+        ctx.fillRect(132, 392, 60, 6);
+        ctx.fillStyle = "#f2f6fa";
+        ctx.fillRect(134, 390, 56, 3);
+
+        // Bold white "I"
+        ctx.fillStyle = "#f2f6fa";
+        ctx.fillRect(138, 374, 4, 16);
+        // Glowing red pixel heart ♥
+        ctx.fillStyle = "#e63946";
+        ctx.fillRect(146, 375, 4, 4);
+        ctx.fillRect(152, 375, 4, 4);
+        ctx.fillRect(145, 378, 12, 4);
+        ctx.fillRect(147, 382, 8, 3);
+        ctx.fillRect(149, 385, 4, 3);
+        ctx.fillRect(150, 388, 2, 2);
+        // Bold white "NU"
+        ctx.fillStyle = "#f2f6fa";
+        ctx.fillRect(161, 374, 3, 16);
+        ctx.fillRect(164, 378, 3, 5);
+        ctx.fillRect(167, 382, 3, 5);
+        ctx.fillRect(170, 374, 3, 16);
+        ctx.fillRect(176, 374, 3, 14);
+        ctx.fillRect(185, 374, 3, 14);
+        ctx.fillRect(176, 387, 12, 3);
+
+        // 9. Calm Strolling Students on Side Walkways (2 left, 2 right)
+        atriumStudents.forEach((st, idx) => {
+          const sy = Math.round(338 + st.z * 56);
+          const sideCenter = idx < 2 ? 46 : 278;
+          const sx = Math.round(sideCenter + st.u * 26);
+          const walkStep = Math.sin(elapsed * 5 + st.phase) > 0 ? 1 : 0;
+
+          ctx.fillStyle = "rgba(12, 14, 22, 0.28)";
+          ctx.fillRect(sx - 2, sy, 5, 1);
+          ctx.fillStyle = "#161820";
+          ctx.fillRect(sx - 1, sy - 4, 1, 4);
+          ctx.fillRect(sx + 1, sy - 4 + walkStep, 1, 4 - walkStep);
+          ctx.fillStyle = st.coat;
+          ctx.fillRect(sx - 2, sy - 10, 5, 6);
+          ctx.fillStyle = "#e5c2a6";
+          ctx.fillRect(sx - 1, sy - 13, 3, 3);
+        });
+
+        // 10. Grounded Easter Egg 1: Hades & Persephone on Lit Right Marble Walkway (0px floating)
+        const godsGlowAlpha = 0.18 + 0.12 * (0.5 + 0.5 * Math.sin(elapsed * 3.1));
+        const godsGlow = ctx.createRadialGradient(260, 388, 4, 260, 388, 26);
+        godsGlow.addColorStop(0, `rgba(247, 204, 92, ${godsGlowAlpha.toFixed(2)})`);
+        godsGlow.addColorStop(1, "rgba(247, 204, 92, 0)");
+        ctx.fillStyle = godsGlow;
+        ctx.fillRect(234, 362, 52, 52);
+
+        const toastCycle = elapsed % 3.2;
+        const clink = toastCycle > 2.4 ? -1 : 0;
+        ctx.fillStyle = "rgba(12, 16, 26, 0.42)";
+        ctx.beginPath();
+        ctx.ellipse(260, 397, 18, 3, 0, 0, Math.PI * 2);
+        ctx.fill();
+        drawSpriteScaled(ctx, HADES_CHILL, PAL_HADES, 242, 378 + clink, 1, false);
+        drawSpriteScaled(ctx, PERSEPHONE_CHILL, PAL_PERSEPHONE, 262, 381 - clink, 1, false);
+        if (toastCycle > 2.55 && toastCycle < 2.95) {
+          ctx.fillStyle = "#fff4b8";
+          ctx.fillRect(259, 389, 3, 1);
+          ctx.fillRect(260, 388, 1, 3);
+        }
+        if (Math.sin(elapsed * 4.2) > -0.25) {
+          ctx.fillStyle = "rgba(255, 240, 175, 0.85)";
+          ctx.fillRect(259, 371, 5, 1);
+          ctx.fillRect(261, 369, 1, 5);
+        }
+
+        // 11. Grounded Easter Egg 2: Cerberus Sitting Solidly on Left Marble Walkway (0px floating)
+        const cerbGlowAlpha = 0.16 + 0.12 * (0.5 + 0.5 * Math.sin(elapsed * 3.1 + 1.5));
+        const cerbGlow = ctx.createRadialGradient(46, 408, 6, 46, 408, 36);
+        cerbGlow.addColorStop(0, `rgba(247, 204, 92, ${cerbGlowAlpha.toFixed(2)})`);
+        cerbGlow.addColorStop(1, "rgba(247, 204, 92, 0)");
+        ctx.fillStyle = cerbGlow;
+        ctx.fillRect(10, 372, 72, 72);
+
+        const happyHop = cerbHappyTimer > 0 ? Math.round(-Math.abs(Math.sin(cerbHappyTimer * 18)) * 4) : 0;
+        const cerbY = 390 + happyHop;
+        ctx.fillStyle = "rgba(12, 16, 26, 0.48)";
+        ctx.beginPath();
+        ctx.ellipse(46, 423, 23, 5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        drawSpriteScaled(ctx, CERBERUS_SLEEP, PAL_CERB, 22, cerbY, 2, false);
+        const wagSpeed = cerbHappyTimer > 0 ? 22 : 7;
+        const wag = Math.sin(elapsed * wagSpeed) > 0 ? -2 : 0;
+        ctx.fillStyle = "#3c324a";
+        ctx.fillRect(62, cerbY + 24 + wag, 4, 4);
+
+        if (Math.sin(elapsed * 4.2 + 1.8) > -0.25) {
+          ctx.fillStyle = "rgba(255, 240, 175, 0.85)";
+          ctx.fillRect(44, cerbY - 8, 5, 1);
+          ctx.fillRect(46, cerbY - 10, 1, 5);
+        }
+
+        const zPhase = (elapsed * 1.4) % 1;
+        ctx.save();
+        ctx.globalAlpha = 1 - zPhase * 0.6;
+        ctx.fillStyle = "#f2c15a";
+        ctx.font = "bold 14px monospace";
+        ctx.textAlign = "center";
+        ctx.fillText("z", 62, Math.round(cerbY - 4 - zPhase * 14));
+        ctx.restore();
+
+        // 12. Wide Glossy Foreground Marble Terrace (y=432..576) with Dark Marble Inlay Squares
+        ctx.fillStyle = "#3b4354";
+        ctx.fillRect(0, 432, HD_W, 6);
+        ctx.fillStyle = "#242b38";
+        ctx.fillRect(0, 438, HD_W, 4);
+
+        const terraceGrad = ctx.createLinearGradient(0, 442, 0, HD_H);
+        terraceGrad.addColorStop(0, "#525c6e");
+        terraceGrad.addColorStop(0.45, "#687386");
+        terraceGrad.addColorStop(1, "#475062");
+        ctx.fillStyle = terraceGrad;
+        ctx.fillRect(0, 442, HD_W, HD_H - 442);
+
+        // Two signature dark slate rectangular marble inlay squares matching the photo
+        for (const ix of [76, 188]) {
+          ctx.fillStyle = "#2b3342";
+          ctx.fillRect(ix, 472, 60, 40);
+          ctx.fillStyle = "#5c677a";
+          ctx.fillRect(ix + 12, 480, 36, 24);
+        }
+
+        // Soft glossy marble reflection streak from overhead skylight
+        const terraceRefl = ctx.createRadialGradient(vx, 486, 12, vx, 486, 98);
+        terraceRefl.addColorStop(0, "rgba(232, 240, 252, 0.14)");
+        terraceRefl.addColorStop(1, "rgba(232, 240, 252, 0)");
+        ctx.fillStyle = terraceRefl;
+        ctx.fillRect(48, 442, 228, 134);
+
+        // 13. Eurydice & Orpheus Standing Together on the Glossy Foreground Terrace
+        ctx.fillStyle = "rgba(10, 14, 24, 0.36)";
+        ctx.beginPath();
+        ctx.ellipse(120, 460, 16, 4, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.ellipse(194, 456, 16, 4, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        drawSpriteScaled(ctx, EURYDICE_WALK[1], PAL_EURYDICE, 104, 412 + eurBob, 2, false);
+        drawOrpheusWithLyre(ctx, ORPHEUS_HADES_IDLE, 178, 404, "hades", 2);
+
+        // 14. Rising Golden Notes from Orpheus's Lyre
+        for (const ln of lyreNoteParticles) {
+          const a = Math.max(0, Math.min(1, ln.life / ln.maxLife));
+          drawSpriteScaled(
+            ctx,
+            PIXEL_NOTE_TINY,
+            { s: `rgba(247, 204, 92, ${a.toFixed(2)})`, h: `rgba(255, 245, 204, ${a.toFixed(2)})` },
+            ln.x,
+            ln.y,
+            2,
+            false
+          );
+        }
+      }
+
+      // =========================================================================
+      // MAIN DRAW LOOP (162x288 scaled 2x for earlier scenes; 324x576 native Hades)
+      // =========================================================================
+      function render() {
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.clearRect(0, 0, HD_W, HD_H);
+        ctx.imageSmoothingEnabled = false;
+
+        if (gameState !== STATE.HADES_ENDING) {
+          ctx.save();
+          ctx.scale(2, 2);
+
+          if (gameState === STATE.TITLE) {
+            drawSpiralShaftBackground(0, true, 0);
+            const eurX = 38;
+            const eurY = getStairYAt(eurX + 10, 0) - 26;
+            const orpheusX = 96;
+            const orpheusY = getStairYAt(orpheusX + 11, 0) - 30;
+            drawSprite(ctx, EURYDICE_WALK[1], PAL_EURYDICE, eurX, eurY, false);
+            drawOrpheusWithLyre(ctx, ORPHEUS_WALK[1], orpheusX, orpheusY, "walk");
+            drawDarknessOverlay(orpheusX, orpheusY, true, 0);
+          } else if (gameState === STATE.WALKING) {
+            const p1 = CONFIG.phase1End;
+            const p2 = CONFIG.phase2End;
+            const showTorches = progress <= p1 * 1.05;
+            const flattenT = getFlattenT();
+
+            drawSpiralShaftBackground(worldScroll, showTorches, flattenT);
+            drawApproachingCaveExit();
+            drawDust();
+
+            const eurOpacity =
+              progress <= p1
+                ? 1
+                : progress <= p2
+                ? Math.max(0, 1 - (progress - p1) / ((p2 - p1) * 0.72))
+                : 0;
+            const eurX =
+              progress <= p1
+                ? 34
+                : 34 - ((progress - p1) / (1 - p1)) * 22;
+
+            const walkFrame = Math.floor(worldScroll * 0.22) % 4;
+            const climbLift = (walkFrame === 0 || walkFrame === 2) ? -1 : 0;
+
+            if (eurOpacity > 0.02) {
+              const eurY = getStairYAt(eurX + 10, flattenT) - 26 + climbLift;
+              ctx.save();
+              ctx.globalAlpha = eurOpacity;
+              drawSprite(ctx, EURYDICE_WALK[walkFrame], PAL_EURYDICE, eurX, eurY, false);
+              ctx.restore();
+            }
+
+            const orpheusX = 96;
+            const orpheusY = getStairYAt(orpheusX + 11, flattenT) - 30 + (hesitation === 0 ? climbLift : 0);
+
+            let orpheusRows = ORPHEUS_WALK[walkFrame];
+            let orpheusPoseMode = "walk";
+            let trembleX = 0;
+            if (hesitation === 1) {
+              orpheusRows = ORPHEUS_HESITATE_1;
+              orpheusPoseMode = "hes1";
+            } else if (hesitation === 2) {
+              orpheusRows = ORPHEUS_HESITATE_2;
+              orpheusPoseMode = "hes2";
+              trembleX = Math.sin(elapsed * 32) > 0 ? 1 : 0;
+            }
+
+            drawOrpheusWithLyre(ctx, orpheusRows, orpheusX + trembleX, orpheusY, orpheusPoseMode);
+            drawDarknessOverlay(orpheusX, orpheusY, showTorches, flattenT);
+
+            for (const ln of lyreNoteParticles) {
+              const a = Math.max(0, ln.life / ln.maxLife);
+              drawSprite(
+                ctx,
+                PIXEL_NOTE_TINY,
+                { s: `rgba(247, 204, 92, ${a.toFixed(2)})`, h: `rgba(255, 245, 204, ${a.toFixed(2)})` },
+                ln.x,
+                ln.y,
+                false
+              );
+            }
+
+            if (hesitation === 1) {
+              const bob = Math.sin(elapsed * 6) * 1.5;
+              drawTinyIndicator(orpheusX + 11, orpheusY - 5 + bob, "?", 0.95);
+            } else if (hesitation === 2) {
+              const bob = Math.sin(elapsed * 8) * 1.5;
+              drawTinyIndicator(orpheusX + 9, orpheusY - 5 + bob, "...", 1);
+            } else if (doubtCueActive > 0) {
+              drawTinyIndicator(orpheusX + 10, orpheusY - 5, "...", Math.min(0.65, doubtCueActive));
+            }
+
+            drawLyreUI();
+          } else if (gameState === STATE.HOLLOW_WIN) {
+            if (hollowTimer < 2.0) {
+              drawSpiralShaftBackground(hollowExitScroll, false, 1);
+              drawApproachingCaveExit();
+
+              const walkT = Math.min(1, hollowTimer / 1.75);
+              const walkOffX = 96 + walkT * (W + 18 - 96);
+              const orpheusY = VALLEY_FLOOR_Y - 30;
+              const walkFrame = Math.floor(hollowWalkCycle * 0.22) % 4;
+              drawOrpheusWithLyre(ctx, ORPHEUS_WALK[walkFrame], walkOffX, orpheusY, "walk");
+
+              drawDarknessOverlay(Math.min(W, walkOffX), orpheusY, false, 1);
+
+              const bloomAlpha = Math.min(0.65, 0.15 + walkT * 0.5);
+              const bloom = ctx.createLinearGradient(W - 46, 0, W, 0);
+              bloom.addColorStop(0, "rgba(255, 249, 232, 0)");
+              bloom.addColorStop(1, `rgba(255, 249, 232, ${bloomAlpha.toFixed(2)})`);
+              ctx.fillStyle = bloom;
+              ctx.fillRect(W - 46, 0, 46, VALLEY_FLOOR_Y + 4);
+
+              if (hollowTimer < 0.45) {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, 1 - hollowTimer / 0.45);
+                drawLyreUI();
+                ctx.restore();
+              }
+
+              if (hollowTimer >= 1.45) {
+                const blackAlpha = Math.min(1, (hollowTimer - 1.45) / 0.55);
+                ctx.fillStyle = `rgba(7, 6, 10, ${blackAlpha.toFixed(3)})`;
+                ctx.fillRect(0, 0, W, H);
+              }
+            } else if (hollowTimer < 2.85) {
+              ctx.fillStyle = "#07060a";
+              ctx.fillRect(0, 0, W, H);
+            } else {
+              drawValleyScene(22);
+
+              const orpheusX = 96;
+              const orpheusY = VALLEY_FLOOR_Y - 30;
+              if (hollowTimer < 4.25) {
+                drawOrpheusWithLyre(ctx, ORPHEUS_WALK[1], orpheusX, orpheusY, "walk");
+              } else {
+                drawOrpheusWithLyre(ctx, ORPHEUS_TURN_FULL, orpheusX, orpheusY, "turnFull");
+              }
+
+              if (hollowTimer < 3.70) {
+                const fadeFromBlack = Math.max(0, 1 - (hollowTimer - 2.85) / 0.85);
+                ctx.fillStyle = `rgba(7, 6, 10, ${fadeFromBlack.toFixed(3)})`;
+                ctx.fillRect(0, 0, W, H);
+              }
+            }
+          } else if (gameState === STATE.TURN_REVEAL) {
+            const orpheusX = 96;
+            const orpheusFootY = getStairYAt(orpheusX + 11, turnFlattenT);
+            const orpheusY = orpheusFootY - 30;
+            const eurRevealX = 56;
+            const eurBaseFootY = getStairYAt(eurRevealX + 10, turnFlattenT);
+            const eurBaseY = eurBaseFootY - 26;
+
+            if (turnSubPhase === 0) {
+              drawSpiralShaftBackground(worldScroll, false, turnFlattenT);
+              drawSprite(ctx, EURYDICE_SURPRISED, PAL_EURYDICE, eurRevealX, eurBaseY, false);
+              drawOrpheusWithLyre(ctx, ORPHEUS_TURN_FULL, orpheusX, orpheusY, "turnFull");
+
+              lightCtx.globalCompositeOperation = "source-over";
+              lightCtx.clearRect(0, 0, W, H);
+              lightCtx.fillStyle = "rgba(6, 4, 11, 0.94)";
+              lightCtx.fillRect(0, 0, W, H);
+              lightCtx.globalCompositeOperation = "destination-out";
+              carveSteppedLight(
+                lightCtx,
+                82,
+                (orpheusFootY + eurBaseFootY) * 0.5 - 12,
+                78
+              );
+              ctx.drawImage(lightCanvas, 0, 0);
+
+              drawTinyIndicator(orpheusX + 11, orpheusY - 6, "!", 1);
+
+              if (turnTimer < 0.35) {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, 1 - turnTimer / 0.35);
+                drawLyreUI();
+                ctx.restore();
+              }
+            } else if (turnSubPhase === 1) {
+              const darkAlpha = Math.min(1, turnTimer / 1.05);
+              if (darkAlpha < 0.99) {
+                drawCylindricalShaftWall(worldScroll, 0, H);
+                ctx.save();
+                ctx.translate(0, -fallCamY);
+                drawSpiralShaftBackground(worldScroll, false, turnFlattenT);
+                drawOrpheusWithLyre(ctx, ORPHEUS_TURN_FULL, orpheusX, orpheusY, "turnFull");
+                ctx.restore();
+
+                ctx.fillStyle = `rgba(6, 4, 11, ${darkAlpha.toFixed(3)})`;
+                ctx.fillRect(0, 0, W, H);
+              } else {
+                ctx.fillStyle = "#06040b";
+                ctx.fillRect(0, 0, W, H);
+              }
+
+              const descT = Math.min(1, turnTimer / 1.2);
+              const descEase = 1 - Math.pow(1 - descT, 2);
+              const screenFallY = eurBaseY + descEase * (116 - eurBaseY);
+              const swayX = Math.sin(elapsed * 5.2) * 2.2;
+
+              ctx.fillStyle = "rgba(195, 224, 218, 0.07)";
+              ctx.beginPath();
+              ctx.arc(eurRevealX + swayX + 10, screenFallY + 14, 18, 0, Math.PI * 2);
+              ctx.fill();
+
+              drawSprite(ctx, EURYDICE_FALLING, PAL_EURYDICE, eurRevealX + swayX, screenFallY, false);
+            } else if (turnSubPhase === 2) {
+              ctx.fillStyle = "#06040b";
+              ctx.fillRect(0, 0, W, H);
+
+              const t = Math.min(1, turnTimer / 1.3);
+              const easeIn = t * t;
+              const screenFallY = 116 + easeIn * (H + 40 - 116);
+              const swayX = Math.sin(elapsed * 5.2) * 2.2 * (1 - t);
+
+              ctx.fillStyle = `rgba(195, 224, 218, ${(0.07 * (1 - t)).toFixed(3)})`;
+              ctx.beginPath();
+              ctx.arc(eurRevealX + swayX + 10, screenFallY + 14, 18, 0, Math.PI * 2);
+              ctx.fill();
+
+              drawSprite(ctx, EURYDICE_FALLING, PAL_EURYDICE, eurRevealX + swayX, screenFallY, false);
+            } else {
+              ctx.fillStyle = "#06040b";
+              ctx.fillRect(0, 0, W, H);
+            }
+          }
+
+          ctx.restore();
+          return;
+        }
+
+        // Native 324x576 Sequential Hades Ending (Astana Arena -> Cozy Cafe -> NU Atrium)
+        if (hadesLoc === 0) {
+          drawHadesAstanaFestival();
+        } else if (hadesLoc === 1) {
+          drawHadesCafe();
+        } else {
+          drawHadesUniAtrium();
+        }
+
+        if (locFadeAlpha > 0) {
+          ctx.fillStyle = `rgba(6, 4, 11, ${locFadeAlpha.toFixed(3)})`;
+          ctx.fillRect(0, 0, HD_W, HD_H);
+        }
+
+        if (hadesArrivalTimer < 0.85) {
+          const fadeAlpha = Math.max(0, 1 - hadesArrivalTimer / 0.85);
+          ctx.fillStyle = `rgba(6, 4, 11, ${fadeAlpha.toFixed(3)})`;
+          ctx.fillRect(0, 0, HD_W, HD_H);
+        }
+      }
+
+      // =========================================================================
+      // RAF DRIVER (dt clamped <= 0.05s)
+      // =========================================================================
+      let lastTime = performance.now();
+      function loop(now) {
+        const dt = Math.min(0.05, Math.max(0, (now - lastTime) / 1000));
+        lastTime = now;
+        update(dt);
+        render();
+        requestAnimationFrame(loop);
+      }
+
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
